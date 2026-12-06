@@ -1,38 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'app/inspector_app.dart';
-import 'application/inspection_controller.dart';
-import 'data/device_services.dart';
-import 'data/local_draft_store.dart';
-import 'data/sample_data.dart';
-import 'domain/inspection_policy.dart';
-import 'application/profile_controller.dart';
-import 'data/profile_services.dart';
-import 'application/access_controller.dart';
-import 'data/demo_access_service.dart';
+import 'controllers/auth_controller.dart';
+import 'services/api_client.dart';
+import 'services/api_config.dart';
+import 'services/auth_service.dart';
+import 'services/token_storage.dart';
+import 'view/app.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final controller = InspectionController(
-    repository: DemoVisitRepository(),
-    store: LocalDraftStore(SharedPreferencesAsync()),
-    attachments: DeviceAttachmentService(ImagePicker()),
-    directions: BrowserDirectionsService(),
-    scheduleDate: SampleData.date,
-    policy: const InspectionPolicy(
-      checklist: SampleData.checklist,
-      violations: SampleData.violations,
-    ),
-  );
-  runApp(
-    InspectorApp(
-      controller: controller,
-      accessController: AccessController(service: DemoAccessService()),
-      profileController: ProfileController(
-        store: LocalProfileStore(SharedPreferencesAsync()),
-        photoPicker: GalleryProfilePhotoPicker(ImagePicker()),
-      ),
-    ),
-  );
+  AuthController controller;
+  try {
+    const rawBaseUrl = String.fromEnvironment('API_BASE_URL');
+    final config = ApiConfig(rawBaseUrl);
+    final storage = SecureTokenStorage();
+    controller = AuthController(AuthService(ApiClient(config), storage));
+  } on FormatException catch (error) {
+    controller = AuthController(null, configurationError: error.message);
+  }
+  runApp(InspectorApp(controller: controller));
+  controller.restore();
 }
