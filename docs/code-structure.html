@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>هيكلية كود تطبيق المفتش</title>
+<style>
+@font-face{font-family:Cairo;src:url('../assets/fonts/Cairo.ttf')}
+@page{size:A4;margin:14mm}
+body{font-family:Cairo,Tahoma,sans-serif;color:#1d1d1b;font-size:11.5pt;line-height:1.7;margin:0}
+h1{font-size:19pt;margin:0 0 2px;color:#176b5b}
+h2{font-size:13.5pt;margin:16px 0 6px;color:#176b5b;border-bottom:1.5px solid #cfe3dd;padding-bottom:2px;break-after:avoid}
+p{margin:4px 0 8px}.muted{color:#6b6a64}
+code,pre{font-family:Consolas,monospace;direction:ltr;unicode-bidi:isolate}
+pre{background:#f3f2ee;border:1px solid #dedcd3;border-radius:8px;padding:9px 12px;text-align:left;font-size:9.8pt;line-height:1.55;white-space:pre-wrap;break-inside:avoid}
+.layers{display:flex;flex-direction:column;align-items:center;gap:2px;break-inside:avoid}
+.layer{width:82%;border:1.5px solid #176b5b;border-radius:10px;padding:5px 14px;display:flex;justify-content:space-between;background:#eef6f3}
+.layer b{font-family:Consolas,monospace}
+.down{color:#176b5b;font-size:12pt;line-height:1}
+table{width:100%;border-collapse:collapse;font-size:10.5pt;margin:4px 0}
+th,td{border:1px solid #dedcd3;padding:4px 8px;text-align:right;vertical-align:top}
+th{background:#eef6f3}
+tr{break-inside:avoid}
+td.f{direction:ltr;text-align:left;font-family:Consolas,monospace;font-size:9.8pt;white-space:nowrap}
+ol{margin:4px 0;padding-inline-start:20px}li{margin-bottom:4px;break-inside:avoid}
+</style>
+</head>
+<body>
+<h1>هيكلية كود تطبيق المفتش</h1>
+<p class="muted">Tax-Flutter-Mobile، مرحلة تسجيل الدخول والخروج (PR #11).</p>
+
+<h2>1. الفكرة: أربع طبقات</h2>
+<div class="layers">
+  <div class="layer"><b>view</b><span>الشاشة: أزرار وحقول</span></div><div class="down">↓</div>
+  <div class="layer"><b>controllers</b><span>القرار: شن يصير ومتى تتبدّل الشاشة</span></div><div class="down">↓</div>
+  <div class="layer"><b>services</b><span>الخارج: السيرفر وحفظ التوكن</span></div><div class="down">↓</div>
+  <div class="layer"><b>models</b><span>شكل البيانات: User</span></div>
+</div>
+<p>كل طبقة تكلّم اللي تحتها بس. الشاشة ما تعرفش شنو هو HTTP، والـ service ما يعرفش شن في الشاشة.</p>
+
+<h2>2. الملفات</h2>
+<table>
+<tr><th>الملف (داخل lib)</th><th>دوره</th></tr>
+<tr><td class="f">main.dart</td><td>يركّب الأشياء ويشغّل التطبيق</td></tr>
+<tr><td class="f">models/user.dart</td><td>id و name و email و mustChangePassword</td></tr>
+<tr><td class="f">services/api_config.dart</td><td>عنوان السيرفر، ويتأكد إنه صح</td></tr>
+<tr><td class="f">services/api_client.dart</td><td>يبعث أي طلب HTTP ويقرا JSON</td></tr>
+<tr><td class="f">services/api_exception.dart</td><td>شكل الخطأ: رسالة ورقم (401, 429)</td></tr>
+<tr><td class="f">services/auth_service.dart</td><td>login و me و logout</td></tr>
+<tr><td class="f">services/token_storage.dart</td><td>يحفظ التوكن مشفّر على الجهاز</td></tr>
+<tr><td class="f">controllers/auth_controller.dart</td><td>حالة الدخول</td></tr>
+<tr><td class="f">view/app.dart</td><td>يختار أي شاشة تظهر</td></tr>
+<tr><td class="f">view/theme.dart</td><td>الألوان والخط</td></tr>
+<tr><td class="f">view/login_screen.dart</td><td>شاشة الدخول</td></tr>
+<tr><td class="f">view/home_screen.dart</td><td>الاسم والإيميل وزر الخروج</td></tr>
+<tr><td class="f">view/splash/restore_screen.dart</td><td>"جارٍ التحقق" وإعادة المحاولة</td></tr>
+</table>
+
+<h2>3. لما تضغط «دخول»</h2>
+<ol>
+<li><code>login_screen.dart</code> يتأكد من الحقول، وبعدين:
+<pre>await widget.controller.login(email, password);</pre></li>
+<li><code>auth_controller.dart</code> يحط <code>busy = true</code> (الزر يولّي دائرة تحميل) وينادي:
+<pre>final result = await auth!.login(email, password);</pre></li>
+<li><code>auth_service.dart</code> يبعث <code>POST login</code>، ويبني <code>User</code>، ويحفظ التوكن، ويحوّل رسائل الخطأ لعربي.</li>
+<li><code>api_client.dart</code> يبعث الطلب فعلاً. لو رد السيرفر بخطأ أو ما ردش في 15 ثانية يرمي <code>ApiException</code>.</li>
+<li><code>auth_controller.dart</code> يحط <code>state = signedIn</code> وينادي <code>notifyListeners()</code>.</li>
+<li><code>app.dart</code> يسمع التغيير ويعرض <code>HomeScreen</code>. ما فيش <code>Navigator.push</code>: الشاشة تتبدّل لأن <b>الحالة</b> تبدّلت.</li>
+</ol>
+
+<h2>4. الحالات</h2>
+<table>
+<tr><th>AuthState</th><th>الشاشة</th></tr>
+<tr><td class="f">restoring</td><td>التحقق من التوكن المحفوظ</td></tr>
+<tr><td class="f">signedOut</td><td>الدخول</td></tr>
+<tr><td class="f">signedIn</td><td>الرئيسية</td></tr>
+<tr><td class="f">configurationError</td><td>نسيت API_BASE_URL</td></tr>
+</table>
+
+<h2>5. التركيب في main.dart</h2>
+<pre>controller = AuthController(AuthService(ApiClient(config), storage));</pre>
+<p>اقراه من الداخل للخارج: الـ client ياخذ العنوان، والـ service ياخذ الـ client ومخزن التوكن، والـ controller ياخذ الـ service. كل واحد ياخذ اللي يحتاجه من برا، لهذا الاختبارات تقدر تعطيه سيرفر وهمي.</p>
+
+<h2>6. التشغيل</h2>
+<pre>flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000</pre>
+<p class="muted">العنوان هذا للـ emulator مع الباك إند على نفس الكمبيوتر.</p>
+</body>
+</html>
