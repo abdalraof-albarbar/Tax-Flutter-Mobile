@@ -56,12 +56,12 @@ class ApiClient {
       rethrow;
     } on TimeoutException {
       throw const ApiException(
-        'انتهت مهلة الاتصال بالخادم. تحقق من الشبكة ثم أعد المحاولة.',
+        'انتهت مهلة الاتصال بالخادم. تأكد من الشبكة ثم أعد المحاولة.',
       );
     } on http.ClientException catch (error) {
       debugPrint('HTTP connection failed: $error');
       throw const ApiException(
-        'تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت ثم أعد المحاولة.',
+        'تعذر الاتصال بالخادم. تأكد من عنوان الخادم ثم أعد المحاولة.',
       );
     } on FormatException catch (error) {
       debugPrint('Invalid API data: $error');
@@ -78,7 +78,7 @@ class ApiClient {
         (data['message'] as String).isNotEmpty) {
       return data['message'] as String;
     }
-    if (status >= 500) return 'حدث خطأ في الخادم. أعد المحاولة لاحقاً.';
-    return 'تعذر إتمام الطلب (رمز $status).';
+    if (status >= 500) return 'حدث خطأ في الخادم. حاول مرة أخرى لاحقًا.';
+    return 'تعذر إكمال الطلب (رمز $status).';
   }
 }

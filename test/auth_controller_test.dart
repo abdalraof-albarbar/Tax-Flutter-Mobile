@@ -10,7 +10,7 @@ import 'support/fakes.dart';
 
 const user = {
   'id': 7,
-  'name': 'مفتش',
+  'name': 'مفتش تجريبي',
   'email': 'i@example.com',
   'role': 'inspector',
   'is_active': true,
@@ -38,7 +38,7 @@ void main() {
     final tokens = MemoryTokens('t');
     final c = controller(tokens, (_) async => ok(user));
     await c.restore();
-    expect(c.user?.name, 'مفتش');
+    expect(c.user?.name, 'مفتش تجريبي');
     expect(c.state, AuthState.signedIn);
   });
   for (final status in [401, 403]) {
