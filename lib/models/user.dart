@@ -21,16 +21,14 @@ class User {
         json['is_active'] is! bool ||
         json['must_change_password'] is! bool) {
       throw const FormatException(
-        'بيانات المستخدم المستلمة من الخادم غير مكتملة أو غير صالحة.',
+        'بيانات المستخدم الواردة من الخادم غير مكتملة أو غير صالحة.',
       );
     }
     if (json['role'] != 'inspector') {
-      throw const FormatException(
-        'هذا الحساب غير مسموح له باستخدام تطبيق المفتشين.',
-      );
+      throw const FormatException('هذا الحساب غير مخصص لتطبيق المفتشين.');
     }
     if (json['is_active'] != true) {
-      throw const FormatException('الحساب غير نشط.');
+      throw const FormatException('الحساب غير مفعّل.');
     }
     return User(
       id: json['id'] as int,

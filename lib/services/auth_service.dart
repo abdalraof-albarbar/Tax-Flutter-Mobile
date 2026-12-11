@@ -17,7 +17,7 @@ class AuthService {
         data['access_token'] is! String ||
         (data['access_token'] as String).isEmpty ||
         data['user'] is! Map) {
-      throw const ApiException('استجابة تسجيل الدخول غير مكتملة أو غير صالحة.');
+      throw const ApiException('استجابة تسجيل الدخول من الخادم غير صالحة.');
     }
     final user = _parseUser(data['user'] as Map);
     final token = data['access_token'] as String;
@@ -29,19 +29,19 @@ class AuthService {
     try {
       final data = await api.request('GET', 'me', token: token);
       if (data is! Map) {
-        throw const ApiException('استجابة بيانات المستخدم غير صالحة.');
+        throw const ApiException('استجابة بيانات المستخدم من الخادم غير صالحة.');
       }
       return _parseUser(data);
     } on ApiException catch (error) {
       if (error.statusCode == 401) {
         throw const ApiException(
-          'انتهت الجلسة. سجّل الدخول من جديد.',
+          'انتهت الجلسة. سجّل الدخول مرة أخرى.',
           statusCode: 401,
         );
       }
       if (error.statusCode == 403) {
         throw const ApiException(
-          'هذا الحساب موقوف أو غير مسموح له بتطبيق المفتشين.',
+          'لا تملك صلاحية استخدام هذا التطبيق.',
           statusCode: 403,
         );
       }
@@ -81,11 +81,10 @@ class AuthService {
     final wait = error.retryAfterSeconds;
     return switch ((error.statusCode, error.message)) {
       (401, _) => 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
-      (403, 'Account disabled') => 'هذا الحساب موقوف.',
-      (403, 'Not allowed in this app') => 'هذا التطبيق للمفتشين فقط.',
-      (429, _) when wait != null =>
-        'محاولات كثيرة. أعد المحاولة بعد $wait ثانية.',
-      (429, _) => 'محاولات كثيرة. أعد المحاولة بعد قليل.',
+      (403, 'Account disabled') => 'الحساب متوقف.',
+      (403, 'Not allowed in this app') => 'هذا الحساب غير مخصص لهذا التطبيق.',
+      (429, _) when wait != null => 'محاولات كثيرة. حاول مرة أخرى بعد $wait ثانية.',
+      (429, _) => 'محاولات كثيرة. حاول مرة أخرى لاحقًا.',
       _ => error.message,
     };
   }
