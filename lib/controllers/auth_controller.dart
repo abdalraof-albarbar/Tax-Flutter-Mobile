@@ -45,7 +45,7 @@ class AuthController extends ChangeNotifier {
           debugPrint(
             'Could not clear rejected session token: $storageError\n$stack',
           );
-          message = 'تعذر حذف الجلسة المنتهية من الجهاز. أعد المحاولة.';
+          message = 'تعذر مسح الجلسة المحلية. أعد المحاولة.';
           _state = AuthState.restoring;
         }
       } else {
@@ -98,7 +98,7 @@ class AuthController extends ChangeNotifier {
       message = error.message;
     } catch (error, stack) {
       debugPrint('Logout failed unexpectedly: $error\n$stack');
-      message = 'تعذر تسجيل الخروج بسبب مشكلة في الاتصال.';
+      message = 'تعذر تسجيل الخروج حاليًا. أعد المحاولة.';
     } finally {
       busy = false;
       notifyListeners();
