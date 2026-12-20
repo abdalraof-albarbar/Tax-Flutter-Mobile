@@ -14,7 +14,7 @@ import 'support/fakes.dart';
 
 const user = {
   'id': 7,
-  'name': 'مفتش',
+  'name': 'مفتش تجريبي',
   'email': 'i@example.com',
   'role': 'inspector',
   'is_active': true,
@@ -48,7 +48,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).last, 'pw');
     await tester.tap(find.text('دخول'));
     await tester.pump();
-    expect(find.text('أدخل بريداً إلكترونياً صحيحاً'), findsOneWidget);
+    expect(find.text('أدخل بريدًا إلكترونيًا صحيحًا'), findsOneWidget);
   });
 
   testWidgets('successful login reaches inspector home', (tester) async {
@@ -62,8 +62,8 @@ void main() {
     await tester.enterText(find.byType(TextFormField).last, 'pw');
     await tester.tap(find.text('دخول'));
     await tester.pumpAndSettle();
-    expect(find.text('مفتش'), findsOneWidget);
-    expect(find.text('i@example.com'), findsOneWidget);
+    expect(find.text('الرئيسية'), findsOneWidget);
+    expect(find.text('مفتش تجريبي'), findsOneWidget);
   });
 
   testWidgets('shows server error above submit button', (tester) async {

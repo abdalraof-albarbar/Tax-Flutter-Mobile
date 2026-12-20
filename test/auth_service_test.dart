@@ -12,7 +12,7 @@ import 'support/fakes.dart';
 
 const user = {
   'id': 7,
-  'name': 'مفتش',
+  'name': 'مفتش تجريبي',
   'email': 'i@example.com',
   'role': 'inspector',
   'is_active': true,
@@ -141,9 +141,9 @@ void main() {
       'Invalid login credentials',
       'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
     ),
-    (403, 'Account disabled', 'هذا الحساب موقوف.'),
-    (403, 'Not allowed in this app', 'هذا التطبيق للمفتشين فقط.'),
-    (429, 'Too Many Attempts.', 'محاولات كثيرة. أعد المحاولة بعد 30 ثانية.'),
+    (403, 'Account disabled', 'الحساب متوقف.'),
+    (403, 'Not allowed in this app', 'هذا الحساب غير مخصص لهذا التطبيق.'),
+    (429, 'Too Many Attempts.', 'محاولات كثيرة. حاول مرة أخرى بعد 30 ثانية.'),
   ]) {
     test('login shows Arabic message for $status $serverMessage', () async {
       final auth = AuthService(

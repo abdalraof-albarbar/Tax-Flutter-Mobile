@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +13,7 @@ import 'support/fakes.dart';
 
 const user = {
   'id': 7,
-  'name': 'مفتش',
+  'name': 'مفتش تجريبي',
   'email': 'i@example.com',
   'role': 'inspector',
   'is_active': true,
@@ -40,7 +41,7 @@ void main() {
     final tokens = MemoryTokens('t');
     final c = controller(tokens, (_) async => ok(user));
     await c.restore();
-    expect(c.user?.name, 'مفتش');
+    expect(c.user?.name, 'مفتش تجريبي');
     expect(c.state, AuthState.signedIn);
   });
   for (final status in [401, 403]) {
@@ -110,4 +111,30 @@ void main() {
       expect(online.state, AuthState.signedIn);
     },
   );
+
+  test('session refresh sends no request during logout', () async {
+    final tokens = MemoryTokens('t');
+    final logoutStarted = Completer<void>();
+    final logoutResponse = Completer<http.Response>();
+    var sessionRequests = 0;
+    final c = controller(tokens, (request) async {
+      if (request.url.path.endsWith('/logout')) {
+        logoutStarted.complete();
+        return logoutResponse.future;
+      }
+      sessionRequests++;
+      return ok(user);
+    });
+
+    await c.restore();
+    final logout = c.logout();
+    await logoutStarted.future;
+    await c.restore();
+    logoutResponse.complete(ok({}));
+    await logout;
+
+    expect(sessionRequests, 1);
+    expect(tokens.value, isNull);
+    expect(c.state, AuthState.signedOut);
+  });
 }
