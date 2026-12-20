@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+
 import 'api_config.dart';
 import 'api_exception.dart';
 
@@ -29,9 +31,8 @@ class ApiClient {
       final request = http.Request(method, uri)..headers.addAll(headers);
       if (body != null) request.body = jsonEncode(body);
       final streamed = await _client.send(request).timeout(timeout);
-      final response = await http.Response.fromStream(
-        streamed,
-      ).timeout(timeout);
+      final response = await http.Response.fromStream(streamed)
+          .timeout(timeout);
       dynamic decoded;
       if (response.bodyBytes.isNotEmpty) {
         try {

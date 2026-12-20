@@ -1,13 +1,15 @@
-import 'package:flutter/material.dart';
 import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tax_inspector_mobile/controllers/auth_controller.dart';
 import 'package:tax_inspector_mobile/services/api_client.dart';
 import 'package:tax_inspector_mobile/services/api_config.dart';
 import 'package:tax_inspector_mobile/services/auth_service.dart';
 import 'package:tax_inspector_mobile/view/app.dart';
+
 import 'support/fakes.dart';
 
 const user = {
