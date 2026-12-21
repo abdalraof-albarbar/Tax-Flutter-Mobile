@@ -81,6 +81,20 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  /// Any request answered 401: the token is no longer valid on the server.
+  Future<void> expireSession() async {
+    if (_state != AuthState.signedIn) return;
+    try {
+      await auth!.clearToken();
+    } catch (error, stack) {
+      debugPrint('Could not clear expired token: $error\n$stack');
+    }
+    user = null;
+    message = 'انتهت الجلسة. سجّل الدخول مرة أخرى.';
+    _state = AuthState.signedOut;
+    notifyListeners();
+  }
+
   Future<void> logout() async {
     if (_state != AuthState.signedIn || busy) return;
     busy = true;

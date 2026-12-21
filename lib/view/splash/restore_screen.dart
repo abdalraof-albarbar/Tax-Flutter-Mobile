@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../controllers/auth_controller.dart';
+import '../theme.dart';
 
 class RestoreScreen extends StatelessWidget {
   const RestoreScreen({
@@ -24,21 +25,21 @@ class RestoreScreen extends StatelessWidget {
               Container(
                 width: 84,
                 height: 84,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFEAF6EF),
+                decoration: BoxDecoration(
+                  color: AppColors.tint(AppColors.primary),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.account_balance_outlined,
-                  color: Color(0xFF1F7A4D),
+                  color: AppColors.primary,
                   size: 42,
                 ),
               ),
               const SizedBox(height: 18),
               Text(
-                'منظومة الضرائب',
+                'منظومة التفتيش الضريبي',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: const Color(0xFF1F7A4D),
+                  color: AppColors.primary,
                   fontWeight: FontWeight.w800,
                 ),
               ),

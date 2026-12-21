@@ -53,3 +53,6 @@ app.*.map.json
 .vercel
 # Widget Preview related
 .widget_preview/
+
+# Local build values (Mapbox token): never commit
+config/dart_defines.json
