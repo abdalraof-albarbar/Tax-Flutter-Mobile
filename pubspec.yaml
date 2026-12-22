@@ -4,15 +4,20 @@ publish_to: 'none'
 version: 1.0.0
 
 environment:
-  sdk: ^3.9.2
+  sdk: ^3.13.0
+  flutter: '>=3.47.0'
 
 dependencies:
+  file_picker: ^13.6.3
   flutter:
     sdk: flutter
-  flutter_localizations:
-    sdk: flutter
+  flutter_map: ^8.4.0
   flutter_secure_storage: ^10.3.4
+  geolocator: ^14.2.0
   http: ^1.6.0
+  image_picker: ^1.2.4
+  latlong2: ^0.10.1
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:
@@ -22,6 +27,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   fonts:
-    - family: Cairo
+    # One variable file: it holds every weight.
+    - family: NotoSansArabic
       fonts:
-        - asset: assets/fonts/Cairo.ttf
+        - asset: assets/fonts/NotoSansArabic.ttf

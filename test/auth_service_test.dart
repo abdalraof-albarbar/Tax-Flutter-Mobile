@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -6,11 +7,12 @@ import 'package:tax_inspector_mobile/services/api_client.dart';
 import 'package:tax_inspector_mobile/services/api_config.dart';
 import 'package:tax_inspector_mobile/services/api_exception.dart';
 import 'package:tax_inspector_mobile/services/auth_service.dart';
+
 import 'support/fakes.dart';
 
 const user = {
   'id': 7,
-  'name': 'مفتش',
+  'name': 'مفتش تجريبي',
   'email': 'i@example.com',
   'role': 'inspector',
   'is_active': true,
@@ -139,9 +141,9 @@ void main() {
       'Invalid login credentials',
       'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
     ),
-    (403, 'Account disabled', 'هذا الحساب موقوف.'),
-    (403, 'Not allowed in this app', 'هذا التطبيق للمفتشين فقط.'),
-    (429, 'Too Many Attempts.', 'محاولات كثيرة. أعد المحاولة بعد 30 ثانية.'),
+    (403, 'Account disabled', 'الحساب متوقف.'),
+    (403, 'Not allowed in this app', 'هذا الحساب غير مخصص لهذا التطبيق.'),
+    (429, 'Too Many Attempts.', 'محاولات كثيرة. حاول مرة أخرى بعد 30 ثانية.'),
   ]) {
     test('login shows Arabic message for $status $serverMessage', () async {
       final auth = AuthService(

@@ -1,18 +1,20 @@
-import 'package:flutter/material.dart';
 import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:tax_inspector_mobile/controllers/auth_controller.dart';
 import 'package:tax_inspector_mobile/services/api_client.dart';
 import 'package:tax_inspector_mobile/services/api_config.dart';
 import 'package:tax_inspector_mobile/services/auth_service.dart';
 import 'package:tax_inspector_mobile/view/app.dart';
+
 import 'support/fakes.dart';
 
 const user = {
   'id': 7,
-  'name': 'مفتش',
+  'name': 'مفتش تجريبي',
   'email': 'i@example.com',
   'role': 'inspector',
   'is_active': true,
@@ -46,7 +48,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).last, 'pw');
     await tester.tap(find.text('دخول'));
     await tester.pump();
-    expect(find.text('أدخل بريداً إلكترونياً صحيحاً'), findsOneWidget);
+    expect(find.text('أدخل بريدًا إلكترونيًا صحيحًا'), findsOneWidget);
   });
 
   testWidgets('successful login reaches inspector home', (tester) async {
@@ -60,8 +62,8 @@ void main() {
     await tester.enterText(find.byType(TextFormField).last, 'pw');
     await tester.tap(find.text('دخول'));
     await tester.pumpAndSettle();
-    expect(find.text('مفتش'), findsOneWidget);
-    expect(find.text('i@example.com'), findsOneWidget);
+    expect(find.text('الرئيسية'), findsOneWidget);
+    expect(find.text('مفتش تجريبي'), findsOneWidget);
   });
 
   testWidgets('shows server error above submit button', (tester) async {

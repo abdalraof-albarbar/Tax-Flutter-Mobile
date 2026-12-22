@@ -1,0 +1,60 @@
+String _two(int n) => n.toString().padLeft(2, '0');
+
+/// 2026/12/21
+String formatDate(DateTime date) =>
+    '${date.year}/${_two(date.month)}/${_two(date.day)}';
+
+/// "اليوم", "غدًا" or "أمس" when close to today, otherwise the date.
+String formatDay(DateTime date, {DateTime? now}) {
+  final today = now ?? DateTime.now();
+  final days = DateTime(
+    date.year,
+    date.month,
+    date.day,
+  ).difference(DateTime(today.year, today.month, today.day)).inDays;
+  return switch (days) {
+    0 => 'اليوم',
+    1 => 'غدًا',
+    -1 => 'أمس',
+    _ => formatDate(date),
+  };
+}
+
+const _months = [
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
+];
+
+/// The name of the month, or "12/2025" for a date in another year.
+String formatMonth(DateTime date, {DateTime? now}) =>
+    date.year == (now ?? DateTime.now()).year
+    ? _months[date.month - 1]
+    : '${date.month}/${date.year}';
+
+/// 14:05
+String formatTime(DateTime time) => '${_two(time.hour)}:${_two(time.minute)}';
+
+/// 2026/12/21 - 14:05
+String formatDateTime(DateTime time) =>
+    '${formatDate(time)} - ${_two(time.hour)}:${_two(time.minute)}';
+
+/// 1.2 كم or 350 م
+String formatDistance(double meters) => meters >= 1000
+    ? '${(meters / 1000).toStringAsFixed(1)} كم'
+    : '${meters.round()} م';
+
+/// The first letter of the name, for the avatar.
+String initialOf(String name) {
+  final trimmed = name.trim();
+  return trimmed.isEmpty ? 'م' : String.fromCharCode(trimmed.runes.first);
+}

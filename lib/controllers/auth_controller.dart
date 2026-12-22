@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../models/user.dart';
 import '../services/api_exception.dart';
 import '../services/auth_service.dart';
@@ -22,7 +23,7 @@ class AuthController extends ChangeNotifier {
   String? get configurationError => _configurationError;
 
   Future<void> restore() async {
-    if (_state == AuthState.configurationError) return;
+    if (_state == AuthState.configurationError || busy) return;
     message = null;
     _state = AuthState.restoring;
     notifyListeners();
@@ -45,7 +46,7 @@ class AuthController extends ChangeNotifier {
           debugPrint(
             'Could not clear rejected session token: $storageError\n$stack',
           );
-          message = 'تعذر حذف الجلسة المنتهية من الجهاز. أعد المحاولة.';
+          message = 'تعذر مسح الجلسة المحلية. أعد المحاولة.';
           _state = AuthState.restoring;
         }
       } else {
@@ -80,8 +81,22 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  /// Any request answered 401: the token is no longer valid on the server.
+  Future<void> expireSession() async {
+    if (_state != AuthState.signedIn) return;
+    try {
+      await auth!.clearToken();
+    } catch (error, stack) {
+      debugPrint('Could not clear expired token: $error\n$stack');
+    }
+    user = null;
+    message = 'انتهت الجلسة. سجّل الدخول مرة أخرى.';
+    _state = AuthState.signedOut;
+    notifyListeners();
+  }
+
   Future<void> logout() async {
-    if (user == null) return;
+    if (_state != AuthState.signedIn || busy) return;
     busy = true;
     message = null;
     notifyListeners();
@@ -98,7 +113,7 @@ class AuthController extends ChangeNotifier {
       message = error.message;
     } catch (error, stack) {
       debugPrint('Logout failed unexpectedly: $error\n$stack');
-      message = 'تعذر تسجيل الخروج بسبب مشكلة في الاتصال.';
+      message = 'تعذر تسجيل الخروج حاليًا. أعد المحاولة.';
     } finally {
       busy = false;
       notifyListeners();

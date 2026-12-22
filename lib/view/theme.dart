@@ -1,11 +1,7 @@
-import 'package:flutter/material.dart';
+/// The design system: tokens (colors, spacing, radius, shadows, motion),
+/// the type scale and the Material theme built from them.
+library;
 
-ThemeData buildAppTheme() => ThemeData(
-  useMaterial3: true,
-  fontFamily: 'Cairo',
-  colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF176B5B)),
-  inputDecorationTheme: const InputDecorationTheme(
-    border: OutlineInputBorder(),
-    contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-  ),
-);
+export 'theme/app_theme.dart';
+export 'theme/tokens.dart';
+export 'theme/typography.dart';

@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../controllers/auth_controller.dart';
-import 'home_screen.dart';
+import 'main_shell.dart';
 import 'login_screen.dart';
 import 'splash/restore_screen.dart';
 import 'theme.dart';
@@ -30,7 +30,7 @@ class InspectorApp extends StatelessWidget {
           return RestoreScreen(controller: controller);
         }
         if (controller.state == AuthState.signedIn) {
-          return HomeScreen(controller: controller, user: controller.user!);
+          return MainShell(auth: controller);
         }
         return LoginScreen(controller: controller);
       },

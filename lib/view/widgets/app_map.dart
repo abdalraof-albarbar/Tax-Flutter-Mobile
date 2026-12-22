@@ -1,0 +1,182 @@
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../theme.dart';
+import 'state_views.dart';
+
+/// Public Mapbox token (pk.*), given at build time:
+///   --dart-define=MAPBOX_ACCESS_TOKEN=pk...
+/// It is never written in the code: the repository is public.
+const mapboxToken = String.fromEnvironment('MAPBOX_ACCESS_TOKEN');
+
+/// A round pin on the map.
+Marker mapPin(
+  LatLng point, {
+  required Color color,
+  IconData icon = Icons.location_on,
+  VoidCallback? onTap,
+}) => Marker(
+  point: point,
+  // 48 to tap, 40 to see.
+  width: 48,
+  height: 48,
+  child: GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap,
+    child: Container(
+      margin: const EdgeInsets.all(AppSpacing.xxs),
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 3),
+        boxShadow: AppShadows.floating,
+      ),
+      child: Icon(icon, color: Colors.white, size: 18),
+    ),
+  ),
+);
+
+/// A circle measured in meters (GPS accuracy).
+CircleMarker meterCircle(LatLng point, double meters, Color color) =>
+    CircleMarker(
+      point: point,
+      radius: meters,
+      useRadiusInMeter: true,
+      color: color.withValues(alpha: 0.12),
+      borderColor: color.withValues(alpha: 0.6),
+      borderStrokeWidth: 1.5,
+    );
+
+/// A small rounded map of one place, with its coordinates in a corner.
+class PointMap extends StatelessWidget {
+  const PointMap({super.key, required this.point, this.height = 200});
+  final LatLng point;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: AppRadius.card,
+    child: SizedBox(
+      height: height,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: AppMap(
+              center: point,
+              markers: [mapPin(point, color: AppColors.primary)],
+            ),
+          ),
+          PositionedDirectional(
+            start: AppSpacing.sm,
+            bottom: AppSpacing.sm,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: 6,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                boxShadow: AppShadows.floating,
+              ),
+              child: Text(
+                '${point.latitude.toStringAsFixed(6)}, '
+                '${point.longitude.toStringAsFixed(6)}',
+                textDirection: TextDirection.ltr,
+                style: AppTypography.labelSmall,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Mapbox streets map with markers and circles.
+class AppMap extends StatefulWidget {
+  const AppMap({
+    super.key,
+    required this.center,
+    this.zoom = 16,
+    this.markers = const [],
+    this.circles = const [],
+  });
+  final LatLng center;
+  final double zoom;
+  final List<Marker> markers;
+  final List<CircleMarker> circles;
+
+  @override
+  State<AppMap> createState() => _AppMapState();
+}
+
+class _AppMapState extends State<AppMap> {
+  bool _tilesFailed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (mapboxToken.isEmpty) {
+      return const ColoredBox(
+        color: AppColors.surfaceMuted,
+        child: Center(
+          child: SingleChildScrollView(
+            child: MessageView(
+              icon: Icons.map_outlined,
+              title: 'الخريطة غير متاحة',
+              text: 'لم تُفعّل خدمة الخرائط في هذه النسخة. أبلغ الإدارة.',
+              color: AppColors.warning,
+              compact: true,
+            ),
+          ),
+        ),
+      );
+    }
+    return Stack(
+      children: [
+        FlutterMap(
+          options: MapOptions(
+            initialCenter: widget.center,
+            initialZoom: widget.zoom,
+          ),
+          children: [
+            TileLayer(
+              urlTemplate: 'https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/512/{z}/{x}/{y}@2x?access_token={accessToken}',
+              additionalOptions: const {'accessToken': mapboxToken},
+              tileDimension: 512,
+              zoomOffset: -1,
+              userAgentPackageName: 'com.tax.inspector.tax_inspector_mobile',
+              errorTileCallback: (tile, error, stack) {
+                if (!_tilesFailed && mounted) {
+                  setState(() => _tilesFailed = true);
+                }
+              },
+            ),
+            CircleLayer(circles: widget.circles),
+            MarkerLayer(markers: widget.markers),
+            // Mapbox requires this credit on every map.
+            SimpleAttributionLayer.singleLink(text: '© Mapbox © OpenStreetMap'),
+          ],
+        ),
+        if (_tilesFailed)
+          const PositionedDirectional(
+            top: AppSpacing.xs,
+            start: AppSpacing.xs,
+            end: AppSpacing.xs,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: AppRadius.card,
+              ),
+              child: InfoBanner(
+                text: 'تعذر تحميل بعض أجزاء الخريطة. تحقق من الاتصال.',
+                color: AppColors.danger,
+                icon: Icons.wifi_off_rounded,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
