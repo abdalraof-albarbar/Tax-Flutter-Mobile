@@ -15,10 +15,14 @@ class VisitCard extends StatelessWidget {
     required this.visit,
     required this.onTap,
     this.showReport = false,
+    this.action,
   });
   final Visit visit;
   final VoidCallback onTap;
   final bool showReport;
+
+  /// A button under the visit (the next task on the home screen).
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -31,49 +35,61 @@ class VisitCard extends StatelessWidget {
         child: AppCard(
           onTap: onTap,
           padding: const EdgeInsets.all(AppSpacing.sm),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DateTile(visit.date),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      visit.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.titleSmall,
-                    ),
-                    Text(
-                      '$number  ·  رقم ضريبي ${visit.taxNumber}',
-                      style: AppTypography.caption,
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.xxs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+              Row(
+                children: [
+                  DateTile(visit.date),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (showReport)
-                          StatusBadge(visit.reportStatus ?? '')
-                        else
-                          StatusBadge(
-                            stage.label,
-                            color: stage.color,
-                            icon: stage.icon,
-                            solid: stage.solid,
-                          ),
-                        if (visit.riskLevel != null) RiskTag(visit.riskLevel!),
+                        Text(
+                          visit.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.titleSmall,
+                        ),
+                        Text(
+                          '$number  ·  رقم ضريبي ${visit.taxNumber}',
+                          style: AppTypography.caption,
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.xxs,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (showReport)
+                              StatusBadge(visit.reportStatus ?? '')
+                            else
+                              StatusBadge(
+                                stage.label,
+                                color: stage.color,
+                                icon: stage.icon,
+                                solid: stage.solid,
+                              ),
+                            if (visit.riskLevel != null)
+                              RiskTag(visit.riskLevel!),
+                          ],
+                        ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                  if (action == null)
+                    const Icon(
+                      Icons
+                          .chevron_right_rounded, // Mirrored in RTL: "forward".
+                      color: AppColors.textMuted,
+                    ),
+                ],
               ),
-              const Icon(
-                Icons.chevron_right_rounded, // Mirrored in RTL: "forward".
-                color: AppColors.textMuted,
-              ),
+              if (action != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                action!,
+              ],
             ],
           ),
         ),

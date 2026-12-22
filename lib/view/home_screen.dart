@@ -13,9 +13,9 @@ import 'widgets/home_cards.dart';
 import 'widgets/layout.dart';
 import 'widgets/state_views.dart';
 import 'widgets/visit_card.dart';
-import 'widgets/visit_hero.dart';
 
-/// "الرئيسية": the next task first, then the numbers and the latest tasks.
+/// "الرئيسية": the inspector, the numbers, the next task and the
+/// latest tasks.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.session, required this.onOpenTab});
   final Session session;
@@ -37,8 +37,10 @@ class HomeScreen extends StatelessWidget {
           builder: (context, _) => ListView(
             padding: pagePadding(context),
             children: [
-              HomeHeader(user: session.user, location: session.location),
-              const SizedBox(height: AppSpacing.xs),
+              InspectorCard(user: session.user, location: session.location),
+              const SizedBox(height: AppSpacing.sm),
+              _stats(context),
+              const SizedBox(height: AppSpacing.sm),
               _body(context),
             ],
           ),
@@ -54,9 +56,6 @@ class HomeScreen extends StatelessWidget {
       children: [
         const SectionTitle('المهمة التالية'),
         _next(context),
-        const SizedBox(height: AppSpacing.sm),
-        _stats(context),
-        const SizedBox(height: AppSpacing.sm),
         LinkRow(
           icon: Icons.map_outlined,
           title: 'خريطة المحاضر',
@@ -162,30 +161,44 @@ class HomeScreen extends StatelessWidget {
     return FadeSwitcher(
       switchKey: next?.id ?? 0,
       child: next == null
-          ? const AppCard(
-              child: Row(
-                children: [
-                  IconTile(icon: Icons.task_alt_rounded),
-                  SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'لا توجد مهام معلّقة',
-                          style: AppTypography.titleSmall,
-                        ),
-                        Text(
-                          'ستظهر هنا الزيارة التالية عندما يسندها إليك المشرف.',
-                          style: AppTypography.caption,
-                        ),
-                      ],
+          ? const _Spaced(
+              AppCard(
+                child: Row(
+                  children: [
+                    IconTile(icon: Icons.task_alt_rounded),
+                    SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'لا توجد مهام معلّقة',
+                            style: AppTypography.titleSmall,
+                          ),
+                          Text(
+                            'ستظهر هنا الزيارة التالية عندما يسندها إليك المشرف.',
+                            style: AppTypography.caption,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             )
-          : VisitHero(visit: next, onOpen: () => _openNext(context, next)),
+          : VisitCard(
+              visit: next,
+              onTap: () => _openNext(context, next),
+              action: FilledButton.icon(
+                onPressed: () => _openNext(context, next),
+                icon: Icon(
+                  next.hasReport
+                      ? Icons.edit_document
+                      : Icons.play_arrow_rounded,
+                ),
+                label: Text(next.hasReport ? 'متابعة المحضر' : 'بدء المعاينة'),
+              ),
+            ),
     );
   }
 

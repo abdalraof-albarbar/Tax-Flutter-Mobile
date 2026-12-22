@@ -113,9 +113,11 @@ class LocationPill extends StatelessWidget {
                 color: color,
               ),
               const SizedBox(width: 6),
-              Text(
-                text,
-                style: AppTypography.labelSmall.copyWith(color: color),
+              Flexible(
+                child: Text(
+                  text,
+                  style: AppTypography.labelSmall.copyWith(color: color),
+                ),
               ),
             ],
           ),

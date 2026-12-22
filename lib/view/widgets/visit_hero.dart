@@ -6,69 +6,45 @@ import '../theme.dart';
 import 'status_badge.dart';
 import 'visit_card.dart';
 
-/// The visit in focus on a solid blue card: the next task on the home screen
-/// (with its action) and the top of the visit details.
+/// The visit on a solid blue card, at the top of the visit details.
 class VisitHero extends StatelessWidget {
-  const VisitHero({super.key, required this.visit, this.onOpen});
+  const VisitHero({super.key, required this.visit});
   final Visit visit;
 
-  /// Shows the main action when set.
-  final VoidCallback? onOpen;
-
   @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.primary,
-    borderRadius: AppRadius.card,
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onOpen,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
-              children: [_stage(), _date()],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              visit.title,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.headline.copyWith(color: Colors.white),
-            ),
-            const SizedBox(height: AppSpacing.xxs),
-            Text(
-              'زيارة ${visit.id}  ·  رقم ضريبي ${visit.taxNumber}',
-              style: AppTypography.body.copyWith(color: AppColors.onDarkMuted),
-            ),
-            if (visit.riskLevel != null) ...[
-              const SizedBox(height: AppSpacing.xs),
-              RiskTag(visit.riskLevel!, color: AppColors.onDarkWarning),
-            ],
-            if (onOpen != null) ...[
-              const SizedBox(height: AppSpacing.lg),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.surface,
-                  foregroundColor: AppColors.primary,
-                ),
-                onPressed: onOpen,
-                icon: Icon(
-                  visit.hasReport
-                      ? Icons.edit_document
-                      : Icons.play_arrow_rounded,
-                ),
-                label: Text(visit.hasReport ? 'متابعة المحضر' : 'بدء المعاينة'),
-              ),
-            ],
-          ],
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(AppSpacing.lg),
+    decoration: const BoxDecoration(
+      color: AppColors.primary,
+      borderRadius: AppRadius.card,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.xs,
+          children: [_stage(), _date()],
         ),
-      ),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          visit.title,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: AppTypography.headline.copyWith(color: Colors.white),
+        ),
+        const SizedBox(height: AppSpacing.xxs),
+        Text(
+          'زيارة ${visit.id}  ·  رقم ضريبي ${visit.taxNumber}',
+          style: AppTypography.body.copyWith(color: AppColors.onDarkMuted),
+        ),
+        if (visit.riskLevel != null) ...[
+          const SizedBox(height: AppSpacing.xs),
+          RiskTag(visit.riskLevel!, color: AppColors.onDarkWarning),
+        ],
+      ],
     ),
   );
 

@@ -7,9 +7,10 @@ import '../theme.dart';
 import 'common.dart';
 import 'location_card.dart';
 
-/// The top of the home screen: who is signed in and whether GPS is ready.
-class HomeHeader extends StatelessWidget {
-  const HomeHeader({super.key, required this.user, required this.location});
+/// The inspector's card at the top of the home screen: who is signed in and
+/// whether GPS is ready.
+class InspectorCard extends StatelessWidget {
+  const InspectorCard({super.key, required this.user, required this.location});
   final User user;
   final LocationController location;
 
@@ -17,28 +18,45 @@ class HomeHeader extends StatelessWidget {
       DateTime.now().hour < 12 ? 'صباح الخير' : 'مساء الخير';
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(_greeting, style: AppTypography.bodyMuted),
-            Text(
-              user.name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.headline,
-            ),
-            LocationPill(location: location),
-          ],
-        ),
+  Widget build(BuildContext context) {
+    final muted = AppTypography.body.copyWith(color: AppColors.onDarkMuted);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: const BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: AppRadius.card,
       ),
-      const SizedBox(width: AppSpacing.sm),
-      UserAvatar(user.name),
-    ],
-  );
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          UserAvatar(
+            user.name,
+            radius: 32,
+            color: AppColors.surface,
+            textColor: AppColors.primary,
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_greeting, style: muted),
+                Text(
+                  user.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.headline.copyWith(color: Colors.white),
+                ),
+                Text('مفتش ميداني  ·  رقم\u00A0${user.id}', style: muted),
+                const SizedBox(height: AppSpacing.xxs),
+                LocationPill(location: location),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// The first letter of the name in a circle.
