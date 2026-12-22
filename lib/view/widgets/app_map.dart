@@ -27,7 +27,7 @@ Marker mapPin(
         color: color,
         shape: BoxShape.circle,
         border: Border.all(color: Colors.white, width: 3),
-        boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 6)],
+        boxShadow: AppShadows.floating,
       ),
       child: Icon(icon, color: Colors.white, size: 18),
     ),
@@ -44,6 +44,52 @@ CircleMarker meterCircle(LatLng point, double meters, Color color) =>
       borderColor: color.withValues(alpha: 0.6),
       borderStrokeWidth: 1.5,
     );
+
+/// A small rounded map of one place, with its coordinates in a corner.
+class PointMap extends StatelessWidget {
+  const PointMap({super.key, required this.point, this.height = 200});
+  final LatLng point;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: AppRadius.card,
+    child: SizedBox(
+      height: height,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: AppMap(
+              center: point,
+              markers: [mapPin(point, color: AppColors.primary)],
+            ),
+          ),
+          PositionedDirectional(
+            start: AppSpacing.sm,
+            bottom: AppSpacing.sm,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: 6,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                boxShadow: AppShadows.floating,
+              ),
+              child: Text(
+                '${point.latitude.toStringAsFixed(6)}, '
+                '${point.longitude.toStringAsFixed(6)}',
+                textDirection: TextDirection.ltr,
+                style: AppTypography.labelSmall,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
 /// Mapbox streets map with markers and circles.
 class AppMap extends StatefulWidget {
@@ -70,13 +116,16 @@ class _AppMapState extends State<AppMap> {
   Widget build(BuildContext context) {
     if (mapboxToken.isEmpty) {
       return const ColoredBox(
-        color: AppColors.background,
+        color: AppColors.surfaceMuted,
         child: Center(
-          child: MessageView(
-            icon: Icons.map_outlined,
-            title: 'الخريطة غير مهيأة',
-            text: 'شغّل التطبيق مع MAPBOX_ACCESS_TOKEN (راجع README).',
-            color: AppColors.warning,
+          child: SingleChildScrollView(
+            child: MessageView(
+              icon: Icons.map_outlined,
+              title: 'الخريطة غير مهيأة',
+              text: 'شغّل التطبيق مع MAPBOX_ACCESS_TOKEN (راجع README).',
+              color: AppColors.warning,
+              compact: true,
+            ),
           ),
         ),
       );
@@ -108,14 +157,20 @@ class _AppMapState extends State<AppMap> {
           ],
         ),
         if (_tilesFailed)
-          const Positioned(
-            top: 8,
-            left: 8,
-            right: 8,
-            child: InfoBanner(
-              text: 'تعذر تحميل بعض أجزاء الخريطة. تحقق من الاتصال بالإنترنت.',
-              color: AppColors.danger,
-              icon: Icons.wifi_off,
+          const PositionedDirectional(
+            top: AppSpacing.xs,
+            start: AppSpacing.xs,
+            end: AppSpacing.xs,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: AppRadius.card,
+              ),
+              child: InfoBanner(
+                text: 'تعذر تحميل بعض أجزاء الخريطة. تحقق من الاتصال.',
+                color: AppColors.danger,
+                icon: Icons.wifi_off_rounded,
+              ),
             ),
           ),
       ],

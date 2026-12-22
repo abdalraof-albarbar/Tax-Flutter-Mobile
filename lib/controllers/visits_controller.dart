@@ -29,6 +29,16 @@ class VisitsController extends SafeNotifier {
 
   List<Visit> get withReports => visits.where((v) => v.hasReport).toList();
 
+  /// The visit to work on next: one whose report is already open, otherwise
+  /// the earliest new visit. Null when nothing is left to do.
+  Visit? get nextVisit {
+    final open = visits.where((v) => v.status == VisitStatus.scheduled);
+    final started = open.where((v) => v.hasReport);
+    if (started.isNotEmpty) return started.first;
+    final fresh = open.toList()..sort((a, b) => a.date.compareTo(b.date));
+    return fresh.isEmpty ? null : fresh.first;
+  }
+
   /// Report status values that exist in the data (the supervisor may set any).
   List<String> get reportStatuses => {
     for (final v in visits)

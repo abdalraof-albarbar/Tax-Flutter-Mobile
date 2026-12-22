@@ -18,7 +18,38 @@ Color statusColor(String status) {
   return AppColors.textMuted;
 }
 
-/// A small colored label, such as "مجدولة" or "بانتظار المراجعة".
+/// Where a visit is in the inspector's work, for lists and cards. The same
+/// words as the filters on the tasks tab.
+({String label, Color color, IconData icon}) visitStage(Visit visit) {
+  if (visit.isCompleted) {
+    return (
+      label: 'مكتملة',
+      color: AppColors.success,
+      icon: Icons.task_alt_rounded,
+    );
+  }
+  if (visit.status == VisitStatus.scheduled && visit.hasReport) {
+    return (
+      label: 'قيد التنفيذ',
+      color: AppColors.primary,
+      icon: Icons.edit_document,
+    );
+  }
+  if (visit.status == VisitStatus.scheduled) {
+    return (
+      label: 'جديدة',
+      color: AppColors.info,
+      icon: Icons.storefront_outlined,
+    );
+  }
+  return (
+    label: visit.status,
+    color: statusColor(visit.status),
+    icon: Icons.storefront_outlined,
+  );
+}
+
+/// A small colored pill, such as "جديدة" or "بانتظار المراجعة".
 class StatusBadge extends StatelessWidget {
   const StatusBadge(this.status, {super.key, this.color, this.icon});
   final String status;
@@ -28,35 +59,38 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = color ?? statusColor(status);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.tint(c),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 14, color: c),
-            const SizedBox(width: 4),
-          ] else ...[
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(color: c, shape: BoxShape.circle),
-            ),
+    return Semantics(
+      label: 'الحالة: $status',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsetsDirectional.fromSTEB(8, 3, 10, 3),
+        decoration: BoxDecoration(
+          color: AppColors.tint(c),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null)
+              Icon(icon, size: 14, color: c)
+            else
+              Container(
+                width: 6,
+                height: 6,
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+              ),
             const SizedBox(width: 6),
-          ],
-          Text(
-            status,
-            style: TextStyle(
-              color: c,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+            Flexible(
+              child: Text(
+                status,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.labelSmall.copyWith(color: c),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

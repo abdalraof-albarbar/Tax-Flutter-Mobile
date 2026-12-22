@@ -1,16 +1,17 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../controllers/session.dart';
+import '../models/visit.dart';
 import 'map_screen.dart';
 import 'navigation.dart';
 import 'reports_screen.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
 import 'widgets/home_cards.dart';
-import 'widgets/location_card.dart';
+import 'widgets/layout.dart';
 import 'widgets/state_views.dart';
 import 'widgets/visit_card.dart';
-import '../models/visit.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.session, required this.onOpenTab});
@@ -22,159 +23,267 @@ class HomeScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: RefreshIndicator(
-      onRefresh: _refresh,
-      child: ListenableBuilder(
-        listenable: session.visits,
-        builder: (context, _) => ListView(
-          padding: const EdgeInsets.all(AppSizes.page),
-          children: [
-            const AppHeader(),
-            const SizedBox(height: 16),
-            ProfileCard(user: session.user),
-            if (session.user.mustChangePassword) ...[
-              const SizedBox(height: AppSizes.gap),
-              const InfoBanner(
-                text: 'يجب تغيير كلمة المرور. تواصل مع الإدارة لتغييرها.',
-                color: AppColors.warning,
-                icon: Icons.lock_reset_outlined,
+  Widget build(BuildContext context) {
+    final side = pagePadding(context).left;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Column(
+        children: [
+          // Keeps the status bar dark while the page scrolls under it.
+          Container(
+            height: MediaQuery.paddingOf(context).top,
+            color: AppColors.secondary,
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _refresh,
+              child: ListenableBuilder(
+                listenable: session.visits,
+                builder: (context, _) => ListView(
+                  padding: EdgeInsets.zero,
+                  children: [
+                    Container(
+                      padding: EdgeInsets.fromLTRB(
+                        side,
+                        AppSpacing.xs,
+                        side,
+                        AppSpacing.xl,
+                      ),
+                      decoration: const BoxDecoration(
+                        color: AppColors.secondary,
+                        borderRadius: BorderRadius.vertical(
+                          bottom: Radius.circular(24),
+                        ),
+                      ),
+                      child: HomeHeader(
+                        user: session.user,
+                        visits: session.visits,
+                        location: session.location,
+                      ),
+                    ),
+                    Padding(
+                      padding: pagePadding(context, top: AppSpacing.md),
+                      child: _body(context),
+                    ),
+                  ],
+                ),
               ),
-            ],
-            const SizedBox(height: AppSizes.gap),
-            LocationCard(location: session.location),
-            const SizedBox(height: 20),
-            const SectionTitle('ملخص المهام'),
-            if (session.visits.error != null) ...[
-              InfoBanner(
-                text: session.visits.error!,
-                color: AppColors.danger,
-                icon: Icons.error_outline,
-              ),
-              const SizedBox(height: AppSizes.gap),
-            ],
-            _numbers(),
-            const SizedBox(height: 20),
-            const SectionTitle('الخدمات'),
-            _features(context),
-            const SizedBox(height: 20),
-            SectionTitle(
-              'أحدث المهام',
-              action: 'عرض الكل',
-              onAction: () => onOpenTab(1),
             ),
-            ..._recent(context),
-          ],
-        ),
+          ),
+        ],
       ),
-    ),
-  );
+    );
+  }
 
-  Widget _numbers() {
-    final v = session.visits;
-    String show(int n) => v.loaded ? '$n' : '—';
-    return Row(
+  Widget _body(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.tablet;
+    final main = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: NumberCard(
-            value: show(v.newCount),
-            label: 'مهام جديدة',
-            icon: Icons.fiber_new_outlined,
-            color: AppColors.info,
-          ),
+        const SectionTitle('المهمة التالية'),
+        _next(context),
+        const SizedBox(height: AppSpacing.lg),
+        const SectionTitle('الوصول السريع'),
+        _shortcuts(context),
+      ],
+    );
+    final recent = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle(
+          'أحدث المهام',
+          action: 'عرض الكل',
+          onAction: () => onOpenTab(1),
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: NumberCard(
-            value: show(v.underReviewCount),
-            label: 'بانتظار المراجعة',
-            icon: Icons.hourglass_top_rounded,
-            color: AppColors.warning,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: NumberCard(
-            value: show(v.completedCount),
-            label: 'مكتملة',
-            icon: Icons.task_alt_rounded,
-            color: AppColors.success,
-          ),
-        ),
+        ..._recent(context),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ..._banners(),
+        if (wide)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: main),
+              const SizedBox(width: AppSpacing.xl),
+              Expanded(child: recent),
+            ],
+          )
+        else ...[
+          main,
+          const SizedBox(height: AppSpacing.lg),
+          recent,
+        ],
       ],
     );
   }
 
-  Widget _features(BuildContext context) => GridView.count(
-    crossAxisCount: 2,
-    shrinkWrap: true,
-    physics: const NeverScrollableScrollPhysics(),
-    mainAxisSpacing: AppSizes.gap,
-    crossAxisSpacing: AppSizes.gap,
-    childAspectRatio: 1.45,
-    children: [
-      FeatureCard(
-        icon: Icons.assignment_outlined,
-        title: 'مهامي',
-        subtitle: 'الزيارات المسندة إليك',
-        color: AppColors.primary,
-        count: session.visits.newCount,
-        onTap: () => onOpenTab(1),
+  List<Widget> _banners() => [
+    if (session.user.mustChangePassword)
+      const _Spaced(
+        InfoBanner(
+          title: 'تغيير كلمة المرور مطلوب',
+          text: 'تواصل مع الإدارة لتغيير كلمة المرور.',
+          color: AppColors.warning,
+          icon: Icons.lock_reset_rounded,
+        ),
       ),
-      FeatureCard(
-        icon: Icons.description_outlined,
-        title: 'محاضري',
-        subtitle: 'المحاضر التي أنشأتها',
-        color: AppColors.secondary,
-        onTap: () => onOpenTab(2),
+    ListenableBuilder(
+      listenable: session.location,
+      builder: (context, _) {
+        final loc = session.location;
+        final show = loc.readiness != null && !loc.isReady;
+        return AnimatedSize(
+          duration: AppMotion.of(context, AppMotion.normal),
+          curve: AppMotion.curve,
+          child: !show
+              ? const SizedBox(width: double.infinity)
+              : _Spaced(
+                  InfoBanner(
+                    title: 'الموقع مطلوب لبدء المعاينة',
+                    text: loc.readinessText,
+                    color: AppColors.warning,
+                    icon: Icons.location_off_outlined,
+                    actionLabel: 'تفعيل',
+                    onAction: loc.checking ? null : loc.openSettings,
+                  ),
+                ),
+        );
+      },
+    ),
+    if (session.visits.error != null)
+      _Spaced(
+        InfoBanner(
+          text: session.visits.error!,
+          color: AppColors.danger,
+          icon: Icons.error_outline_rounded,
+          actionLabel: 'إعادة المحاولة',
+          onAction: session.visits.load,
+        ),
       ),
-      FeatureCard(
-        icon: Icons.hourglass_top_rounded,
-        title: 'بانتظار المراجعة',
-        subtitle: 'محاضر لدى المشرف',
-        color: AppColors.warning,
-        count: session.visits.underReviewCount,
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => ReportsScreen(
-              session: session,
-              initialStatus: ReportStatus.pendingReview,
-              standalone: true,
+  ];
+
+  void _openNext(BuildContext context, Visit visit) => visit.hasReport
+      ? openReport(context, session, visit)
+      : openVisit(context, session, visit);
+
+  Widget _next(BuildContext context) {
+    final v = session.visits;
+    if (!v.loaded) {
+      return v.loading
+          ? const SkeletonList(count: 1, height: 190)
+          : const SizedBox.shrink();
+    }
+    final next = v.nextVisit;
+    return FadeSwitcher(
+      switchKey: next?.id ?? 0,
+      child: next == null
+          ? const AppCard(
+              child: Row(
+                children: [
+                  IconTile(
+                    icon: Icons.task_alt_rounded,
+                    color: AppColors.success,
+                  ),
+                  SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'لا توجد مهام معلّقة',
+                          style: AppTypography.titleSmall,
+                        ),
+                        Text(
+                          'ستظهر هنا الزيارة التالية عندما يسندها إليك المشرف.',
+                          style: AppTypography.caption,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : NextTaskCard(visit: next, onOpen: () => _openNext(context, next)),
+    );
+  }
+
+  Widget _shortcuts(BuildContext context) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: ShortcutTile(
+            icon: Icons.hourglass_top_rounded,
+            title: 'بانتظار المراجعة',
+            subtitle: 'محاضر لدى المشرف',
+            color: AppColors.warning,
+            count: session.visits.underReviewCount,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ReportsScreen(
+                  session: session,
+                  initialStatus: ReportStatus.pendingReview,
+                  standalone: true,
+                ),
+              ),
             ),
           ),
         ),
-      ),
-      FeatureCard(
-        icon: Icons.map_outlined,
-        title: 'الخريطة',
-        subtitle: 'مواقع المحاضر',
-        color: AppColors.info,
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => MapScreen(session: session)),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: ShortcutTile(
+            icon: Icons.map_outlined,
+            title: 'خريطة المحاضر',
+            subtitle: 'مواقع المعاينات',
+            color: AppColors.info,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => MapScreen(session: session),
+              ),
+            ),
+          ),
         ),
-      ),
-    ],
+      ],
+    ),
   );
 
   List<Widget> _recent(BuildContext context) {
     final v = session.visits;
     if (!v.loaded && v.loading) return const [SkeletonList(count: 3)];
     if (!v.loaded) return const [];
-    if (v.visits.isEmpty) {
+    // The next task is already shown above.
+    final next = v.nextVisit;
+    final recent = v.visits.where((visit) => visit != next).take(4).toList();
+    if (recent.isEmpty) {
       return const [
         EmptyState(
-          title: 'لا توجد مهام حاليًا',
+          title: 'لا توجد مهام أخرى',
           text: 'ستظهر هنا الزيارات التي يسندها إليك المشرف.',
           icon: Icons.assignment_turned_in_outlined,
         ),
       ];
     }
     return [
-      for (final visit in v.visits.take(3))
+      for (final visit in recent)
         VisitCard(
           visit: visit,
           onTap: () => openVisit(context, session, visit),
         ),
     ];
   }
+}
+
+/// A banner with space under it.
+class _Spaced extends StatelessWidget {
+  const _Spaced(this.child);
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+    child: child,
+  );
 }

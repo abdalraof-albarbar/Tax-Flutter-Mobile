@@ -22,55 +22,102 @@ class EvidenceSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionTitle(
-          'الصور (${report.photos.length})',
-          action: c.canEdit ? 'إضافة صورة' : null,
-          onAction: () => _pickPhotos(context),
+        AnimatedSize(
+          duration: AppMotion.of(context, AppMotion.normal),
+          curve: AppMotion.curve,
+          child: c.uploads.isEmpty
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SectionTitle('قيد الرفع'),
+                      AppCard(
+                        padding: EdgeInsets.zero,
+                        child: Column(
+                          children: [
+                            for (final upload in c.uploads)
+                              UploadRow(
+                                upload: upload,
+                                onRetry: () => c.retry(upload),
+                                onDiscard: () => c.discard(upload),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
         ),
-        if (report.photos.isEmpty)
+        SectionTitle('الصور (${report.photos.length})'),
+        if (report.photos.isEmpty && !c.canEdit)
           const _None('لا توجد صور مرفقة.')
         else
-          GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            children: [
-              for (final photo in report.photos)
-                AuthImage(
-                  key: ValueKey('photo-${photo.id}'),
-                  load: () => c.fileBytes(photo),
-                  onTap: () => _view(context, photo),
-                ),
-            ],
+          LayoutBuilder(
+            builder: (context, box) => GridView.count(
+              crossAxisCount: (box.maxWidth / 120).floor().clamp(3, 6),
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: AppSpacing.xs,
+              crossAxisSpacing: AppSpacing.xs,
+              children: [
+                for (final photo in report.photos)
+                  AuthImage(
+                    key: ValueKey('photo-${photo.id}'),
+                    thumbnail: true,
+                    load: () => c.fileBytes(photo),
+                    onTap: () => _view(context, photo),
+                  ),
+                if (c.canEdit)
+                  AddTile(
+                    icon: Icons.add_a_photo_outlined,
+                    label: 'إضافة صورة',
+                    onTap: () => _pickPhotos(context),
+                  ),
+              ],
+            ),
           ),
-        const SizedBox(height: 16),
-        SectionTitle(
-          'المستندات (${report.documents.length})',
-          action: c.canEdit ? 'إضافة مستند' : null,
-          onAction: () => _pickDocuments(context),
-        ),
-        if (report.documents.isEmpty)
+        const SizedBox(height: AppSpacing.lg),
+        SectionTitle('المستندات (${report.documents.length})'),
+        if (report.documents.isEmpty && !c.canEdit)
           const _None('لا توجد مستندات مرفقة.')
         else
-          for (final doc in report.documents)
-            FileTile(
-              icon: doc.isPdf
-                  ? Icons.picture_as_pdf_outlined
-                  : Icons.image_outlined,
-              color: doc.isPdf ? AppColors.danger : AppColors.info,
-              name: doc.fileName,
-              detail: doc.createdAt == null
-                  ? null
-                  : formatDateTime(doc.createdAt!),
-              onTap: () => _view(context, doc),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (final (i, doc) in report.documents.indexed) ...[
+                  if (i > 0) const Divider(indent: 72),
+                  FileRow(
+                    icon: doc.isPdf
+                        ? Icons.picture_as_pdf_outlined
+                        : Icons.image_outlined,
+                    color: doc.isPdf ? AppColors.danger : AppColors.info,
+                    name: doc.fileName,
+                    detail: doc.createdAt == null
+                        ? null
+                        : formatDateTime(doc.createdAt!),
+                    onTap: () => _view(context, doc),
+                  ),
+                ],
+                if (c.canEdit) ...[
+                  if (report.documents.isNotEmpty) const Divider(),
+                  ListTile(
+                    onTap: () => _pickDocuments(context),
+                    leading: const Icon(
+                      Icons.upload_file_rounded,
+                      color: AppColors.primary,
+                    ),
+                    title: const Text(
+                      'إضافة مستند (PDF أو صورة)',
+                      style: TextStyle(color: AppColors.primary),
+                    ),
+                    subtitle: const Text('الحد الأقصى 5 ميغابايت للملف'),
+                  ),
+                ],
+              ],
             ),
-        for (final upload in c.uploads)
-          UploadTile(
-            upload: upload,
-            onRetry: () => c.retry(upload),
-            onDiscard: () => c.discard(upload),
           ),
       ],
     );
@@ -79,22 +126,36 @@ class EvidenceSection extends StatelessWidget {
   Future<void> _pickPhotos(BuildContext context) async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      showDragHandle: true,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('التقاط صورة بالكاميرا'),
-              onTap: () => Navigator.pop(context, ImageSource.camera),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('اختيار من المعرض'),
-              onTap: () => Navigator.pop(context, ImageSource.gallery),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            0,
+            AppSpacing.md,
+            AppSpacing.md,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                child: Text('إضافة صورة', style: AppTypography.titleLarge),
+              ),
+              _SourceOption(
+                icon: Icons.photo_camera_outlined,
+                title: 'التقاط صورة بالكاميرا',
+                onTap: () => Navigator.pop(context, ImageSource.camera),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              _SourceOption(
+                icon: Icons.photo_library_outlined,
+                title: 'اختيار من المعرض',
+                subtitle: 'يمكن اختيار أكثر من صورة',
+                onTap: () => Navigator.pop(context, ImageSource.gallery),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -169,14 +230,17 @@ class EvidenceSection extends StatelessWidget {
           appBar: AppBar(
             backgroundColor: Colors.black,
             foregroundColor: Colors.white,
-            title: Text(file.fileName, style: const TextStyle(fontSize: 14)),
+            title: Text(
+              file.fileName,
+              textDirection: TextDirection.ltr,
+              style: AppTypography.titleSmall.copyWith(color: Colors.white),
+            ),
           ),
-          body: Center(
-            child: InteractiveViewer(
-              child: AuthImage(
-                load: () => c.fileBytes(file),
-                fit: BoxFit.contain,
-              ),
+          body: InteractiveViewer(
+            child: AuthImage(
+              load: () => c.fileBytes(file),
+              fit: BoxFit.contain,
+              background: Colors.black,
             ),
           ),
         ),
@@ -190,8 +254,42 @@ class _None extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Text(text, style: const TextStyle(color: AppColors.textMuted)),
+  Widget build(BuildContext context) =>
+      Text(text, style: AppTypography.bodyMuted);
+}
+
+/// One choice in the "add photo" sheet.
+class _SourceOption extends StatelessWidget {
+  const _SourceOption({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+  });
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    onTap: onTap,
+    padding: const EdgeInsets.all(AppSpacing.sm),
+    child: Row(
+      children: [
+        IconTile(icon: icon),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: AppTypography.titleSmall),
+              if (subtitle != null)
+                Text(subtitle!, style: AppTypography.caption),
+            ],
+          ),
+        ),
+      ],
+    ),
   );
 }

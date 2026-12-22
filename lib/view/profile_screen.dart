@@ -4,6 +4,7 @@ import '../controllers/session.dart';
 import 'format.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
+import 'widgets/layout.dart';
 import 'widgets/location_card.dart';
 import 'widgets/state_views.dart';
 
@@ -16,8 +17,9 @@ class ProfileScreen extends StatelessWidget {
     final ok = await confirmAction(
       context,
       title: 'تسجيل الخروج',
-      message: 'هل تريد تسجيل الخروج من التطبيق؟',
+      message: 'ستحتاج إلى البريد الإلكتروني وكلمة المرور للدخول مرة أخرى.',
       confirmLabel: 'خروج',
+      icon: Icons.logout_rounded,
       color: AppColors.danger,
     );
     if (ok) await session.auth.logout();
@@ -29,74 +31,77 @@ class ProfileScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('حسابي')),
       body: ListView(
-        padding: const EdgeInsets.all(AppSizes.page),
+        padding: pagePadding(context, top: AppSpacing.xs),
         children: [
-          AppCard(
-            child: Column(
-              children: [
-                CircleAvatar(
-                  radius: 36,
-                  backgroundColor: AppColors.tint(AppColors.primary),
-                  child: Text(
-                    initialOf(user.name),
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
-                    ),
+          Column(
+            children: [
+              CircleAvatar(
+                radius: 40,
+                backgroundColor: AppColors.secondary,
+                child: Text(
+                  initialOf(user.name),
+                  style: AppTypography.headline.copyWith(
+                    color: Colors.white,
+                    fontSize: 28,
                   ),
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  user.name,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const Text(
-                  'مفتش ميداني',
-                  style: TextStyle(color: AppColors.textMuted),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                user.name,
+                textAlign: TextAlign.center,
+                style: AppTypography.titleLarge,
+              ),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                user.email,
+                textDirection: TextDirection.ltr,
+                style: AppTypography.caption,
+              ),
+            ],
           ),
-          const SizedBox(height: AppSizes.gap),
+          const SizedBox(height: AppSpacing.xl),
+          if (user.mustChangePassword) ...[
+            const InfoBanner(
+              title: 'تغيير كلمة المرور مطلوب',
+              text: 'تواصل مع الإدارة لتغيير كلمة المرور.',
+              color: AppColors.warning,
+              icon: Icons.lock_reset_rounded,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+          const SectionTitle('بيانات الحساب'),
           AppCard(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: EdgeInsets.zero,
             child: Column(
               children: [
-                InfoRow(
-                  icon: Icons.alternate_email,
-                  label: 'البريد الإلكتروني',
-                  value: user.email,
-                  ltr: true,
-                ),
-                InfoRow(
+                const InfoRow(
                   icon: Icons.badge_outlined,
+                  label: 'الدور',
+                  value: 'مفتش ميداني',
+                ),
+                const Divider(indent: 48),
+                InfoRow(
+                  icon: Icons.tag_rounded,
                   label: 'رقم المستخدم',
                   value: '${user.id}',
                 ),
+                const Divider(indent: 48),
                 InfoRow(
-                  icon: Icons.verified_outlined,
+                  icon: Icons.verified_user_outlined,
                   label: 'حالة الحساب',
                   value: user.isActive ? 'مفعّل' : 'غير مفعّل',
                 ),
               ],
             ),
           ),
-          if (user.mustChangePassword) ...[
-            const SizedBox(height: AppSizes.gap),
-            const InfoBanner(
-              text: 'يجب تغيير كلمة المرور. تواصل مع الإدارة لتغييرها.',
-              color: AppColors.warning,
-              icon: Icons.lock_reset_outlined,
-            ),
-          ],
-          const SizedBox(height: AppSizes.gap),
-          LocationCard(location: session.location),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpacing.lg),
+          const SectionTitle('الجهاز'),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: LocationCard(location: session.location),
+          ),
+          const SizedBox(height: AppSpacing.xl),
           ListenableBuilder(
             listenable: session.auth,
             builder: (context, _) => Column(
@@ -106,23 +111,36 @@ class ProfileScreen extends StatelessWidget {
                   InfoBanner(
                     text: session.auth.message!,
                     color: AppColors.danger,
-                    icon: Icons.error_outline,
+                    icon: Icons.error_outline_rounded,
                   ),
-                  const SizedBox(height: AppSizes.gap),
+                  const SizedBox(height: AppSpacing.sm),
                 ],
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.danger,
-                    side: BorderSide(
-                      color: AppColors.danger.withValues(alpha: 0.4),
+                AppCard(
+                  padding: EdgeInsets.zero,
+                  child: ListTile(
+                    enabled: !session.auth.busy,
+                    onTap: () => _logout(context),
+                    leading: const Icon(
+                      Icons.logout_rounded,
+                      color: AppColors.danger,
                     ),
+                    title: const Text(
+                      'تسجيل الخروج',
+                      style: TextStyle(color: AppColors.danger),
+                    ),
+                    trailing: session.auth.busy
+                        ? const ButtonSpinner(color: AppColors.danger)
+                        : null,
                   ),
-                  onPressed: session.auth.busy ? null : () => _logout(context),
-                  icon: const Icon(Icons.logout),
-                  label: const Text('تسجيل الخروج'),
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          const Text(
+            'منظومة التفتيش الضريبي · مصلحة الضرائب',
+            textAlign: TextAlign.center,
+            style: AppTypography.caption,
           ),
         ],
       ),

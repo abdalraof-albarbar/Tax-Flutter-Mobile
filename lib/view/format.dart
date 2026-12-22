@@ -4,6 +4,25 @@ String _two(int n) => n.toString().padLeft(2, '0');
 String formatDate(DateTime date) =>
     '${date.year}/${_two(date.month)}/${_two(date.day)}';
 
+/// "اليوم", "غدًا" or "أمس" when close to today, otherwise the date.
+String formatDay(DateTime date, {DateTime? now}) {
+  final today = now ?? DateTime.now();
+  final days = DateTime(
+    date.year,
+    date.month,
+    date.day,
+  ).difference(DateTime(today.year, today.month, today.day)).inDays;
+  return switch (days) {
+    0 => 'اليوم',
+    1 => 'غدًا',
+    -1 => 'أمس',
+    _ => formatDate(date),
+  };
+}
+
+/// 14:05
+String formatTime(DateTime time) => '${_two(time.hour)}:${_two(time.minute)}';
+
 /// 2026/12/21 - 14:05
 String formatDateTime(DateTime time) =>
     '${formatDate(time)} - ${_two(time.hour)}:${_two(time.minute)}';

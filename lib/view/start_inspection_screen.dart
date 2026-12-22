@@ -8,6 +8,7 @@ import 'format.dart';
 import 'theme.dart';
 import 'widgets/app_map.dart';
 import 'widgets/common.dart';
+import 'widgets/layout.dart';
 import 'widgets/state_views.dart';
 
 /// Reads a fresh GPS position and creates the report of the visit with it.
@@ -32,27 +33,30 @@ class _StartInspectionScreenState extends State<StartInspectionScreen> {
   @override
   void initState() {
     super.initState();
-    loc.locate();
+    // After the first frame: locate() notifies listeners (the GPS pill on
+    // the home screen), which must not happen while widgets are building.
+    WidgetsBinding.instance.addPostFrameCallback((_) => loc.locate());
   }
 
   Future<void> _create(GpsFix fix) async {
     final ok = await confirmAction(
       context,
-      title: 'بدء المعاينة',
+      title: 'إنشاء المحضر',
       message:
           'سيُنشأ محضر لـ "${c.visit.title}" بموقعك الحالي '
-          '(بدقة ${fix.accuracy.round()} م). هل تريد المتابعة؟',
+          '(بدقة ${fix.accuracy.round()} م).',
       confirmLabel: 'إنشاء المحضر',
+      icon: Icons.note_add_outlined,
     );
     if (!ok || !mounted) return;
     // A reading may have aged while the dialog was open.
     final problem = loc.problemWith(fix);
     if (problem != null) {
-      showMessage(context, problem);
+      showMessage(context, problem, kind: MessageKind.error);
       return;
     }
     if (await c.startInspection(fix) && mounted) {
-      showMessage(context, 'تم إنشاء المحضر بنجاح.');
+      showMessage(context, 'تم إنشاء المحضر بنجاح.', kind: MessageKind.success);
       Navigator.of(context).pop(true);
     }
   }
@@ -63,42 +67,47 @@ class _StartInspectionScreenState extends State<StartInspectionScreen> {
     builder: (context, _) {
       final fix = loc.fix;
       final problem = fix == null ? null : loc.problemWith(fix);
+      final canCreate =
+          fix != null && problem == null && !loc.locating && !c.busy;
       return Scaffold(
         appBar: AppBar(title: const Text('بدء المعاينة')),
         body: ListView(
-          padding: const EdgeInsets.all(AppSizes.page),
+          padding: pagePadding(context, top: AppSpacing.xs),
           children: [
-            Text(
-              c.visit.title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 4),
+            Text(c.visit.title, style: AppTypography.titleLarge),
             const Text(
               'تحقق من موقعك قبل إنشاء المحضر.',
-              style: TextStyle(color: AppColors.textMuted),
+              style: AppTypography.bodyMuted,
             ),
-            const SizedBox(height: AppSizes.gap),
+            const SizedBox(height: AppSpacing.md),
             ClipRRect(
-              borderRadius: BorderRadius.circular(AppSizes.radius),
-              child: SizedBox(height: 240, child: _map(fix)),
+              borderRadius: AppRadius.card,
+              child: SizedBox(
+                height: 260,
+                child: FadeSwitcher(
+                  switchKey: loc.locating ? 'locating' : fix?.time ?? 'none',
+                  child: _map(fix),
+                ),
+              ),
             ),
-            const SizedBox(height: AppSizes.gap),
-            if (fix != null) _fixCard(fix),
+            if (fix != null && !loc.locating) ...[
+              const SizedBox(height: AppSpacing.md),
+              _checks(fix),
+            ],
             if (loc.error != null) ...[
-              const SizedBox(height: AppSizes.gap),
+              const SizedBox(height: AppSpacing.sm),
               InfoBanner(
                 text: loc.error!,
                 color: AppColors.danger,
-                icon: Icons.gps_off,
+                icon: Icons.gps_off_rounded,
+                actionLabel: !loc.isReady && loc.readiness != null
+                    ? 'الإعدادات'
+                    : null,
+                onAction: loc.openSettings,
               ),
-              if (!loc.isReady && loc.readiness != null)
-                TextButton(
-                  onPressed: loc.openSettings,
-                  child: const Text('فتح إعدادات الموقع'),
-                ),
             ],
             if (problem != null) ...[
-              const SizedBox(height: AppSizes.gap),
+              const SizedBox(height: AppSpacing.sm),
               InfoBanner(
                 text: problem,
                 color: AppColors.warning,
@@ -106,44 +115,37 @@ class _StartInspectionScreenState extends State<StartInspectionScreen> {
               ),
             ],
             if (c.error != null) ...[
-              const SizedBox(height: AppSizes.gap),
+              const SizedBox(height: AppSpacing.sm),
               InfoBanner(
                 text: c.error!,
                 color: AppColors.danger,
-                icon: Icons.error_outline,
+                icon: Icons.error_outline_rounded,
               ),
             ],
           ],
         ),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: loc.locating || c.busy ? null : loc.locate,
-                    icon: const Icon(Icons.my_location),
-                    label: const Text('تحديث الموقع'),
-                  ),
+        bottomNavigationBar: BottomActionBar(
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: loc.locating || c.busy ? null : loc.locate,
+                  icon: loc.locating
+                      ? const ButtonSpinner(color: AppColors.primary)
+                      : const Icon(Icons.my_location_rounded),
+                  label: const Text('تحديث الموقع'),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton(
-                    onPressed:
-                        fix != null &&
-                            problem == null &&
-                            !loc.locating &&
-                            !c.busy
-                        ? () => _create(fix)
-                        : null,
-                    child: c.busy
-                        ? const ButtonSpinner()
-                        : const Text('إنشاء المحضر'),
-                  ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: FilledButton(
+                  onPressed: canCreate ? () => _create(fix) : null,
+                  child: c.busy
+                      ? const ButtonSpinner()
+                      : const Text('إنشاء المحضر'),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       );
@@ -151,26 +153,25 @@ class _StartInspectionScreenState extends State<StartInspectionScreen> {
   );
 
   Widget _map(GpsFix? fix) {
-    if (loc.locating) {
-      return const ColoredBox(
+    if (loc.locating || fix == null) {
+      return ColoredBox(
         color: AppColors.surface,
         child: Center(
-          child: MessageView(
-            icon: Icons.satellite_alt_outlined,
-            title: 'جارٍ تحديد موقعك...',
-          ),
-        ),
-      );
-    }
-    if (fix == null) {
-      return const ColoredBox(
-        color: AppColors.surface,
-        child: Center(
-          child: MessageView(
-            icon: Icons.location_disabled,
-            title: 'لم يُحدد الموقع بعد',
-            color: AppColors.textMuted,
-          ),
+          child: loc.locating
+              ? const Pulse(
+                  child: MessageView(
+                    icon: Icons.satellite_alt_outlined,
+                    title: 'جارٍ تحديد موقعك...',
+                    text: 'قد يستغرق ذلك بضع ثوانٍ في الأماكن المغلقة.',
+                    compact: true,
+                  ),
+                )
+              : const MessageView(
+                  icon: Icons.location_disabled_outlined,
+                  title: 'لم يُحدد الموقع بعد',
+                  color: AppColors.textMuted,
+                  compact: true,
+                ),
         ),
       );
     }
@@ -183,53 +184,90 @@ class _StartInspectionScreenState extends State<StartInspectionScreen> {
     );
   }
 
-  Widget _fixCard(GpsFix fix) {
-    final good = fix.accuracy <= LocationService.maxAccuracyMeters;
+  /// The three rules a reading must pass, shown one by one.
+  Widget _checks(GpsFix fix) {
+    final max = LocationService.maxAccuracyMeters.round();
+    final age = DateTime.now().difference(fix.time);
     return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          InfoRow(
-            icon: Icons.gps_fixed,
-            label: 'دقة الموقع',
-            value:
-                '${formatDistance(fix.accuracy)} '
-                '(المسموح ${LocationService.maxAccuracyMeters.round()} م)',
+          _Check(
+            ok: fix.accuracy <= LocationService.maxAccuracyMeters,
+            title: 'دقة الموقع ${formatDistance(fix.accuracy)}',
+            detail: 'المسموح $max م أو أقل',
           ),
-          InfoRow(
-            icon: Icons.schedule,
-            label: 'وقت القراءة',
-            value: formatDateTime(fix.time),
+          _Check(
+            ok: age <= LocationController.maxFixAge,
+            title: 'قراءة حديثة',
+            detail: 'وقت القراءة ${formatTime(fix.time)}',
           ),
-          InfoRow(
-            icon: Icons.pin_drop_outlined,
-            label: 'الإحداثيات',
-            value:
-                '${fix.latitude.toStringAsFixed(6)}, '
-                '${fix.longitude.toStringAsFixed(6)}',
-            ltr: true,
+          _Check(
+            ok: !fix.isMocked,
+            title: 'موقع حقيقي',
+            detail: fix.isMocked
+                ? 'تم اكتشاف تطبيق موقع وهمي'
+                : 'لم يُكتشف تطبيق موقع وهمي',
           ),
+          const Divider(indent: AppSpacing.md, endIndent: AppSpacing.md),
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              children: [
-                Icon(
-                  good ? Icons.check_circle : Icons.error_outline,
-                  size: 18,
-                  color: good ? AppColors.success : AppColors.warning,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  good ? 'الدقة مقبولة' : 'الدقة غير كافية',
-                  style: TextStyle(
-                    color: good ? AppColors.success : AppColors.warning,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.xs,
+              AppSpacing.md,
+              AppSpacing.xs,
+            ),
+            child: Text(
+              '${fix.latitude.toStringAsFixed(6)}, '
+              '${fix.longitude.toStringAsFixed(6)}',
+              textDirection: TextDirection.ltr,
+              textAlign: TextAlign.center,
+              style: AppTypography.caption,
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _Check extends StatelessWidget {
+  const _Check({required this.ok, required this.title, required this.detail});
+  final bool ok;
+  final String title;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = ok ? AppColors.success : AppColors.warning;
+    return Semantics(
+      label: '$title: ${ok ? 'مقبول' : 'غير مقبول'}',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs,
+        ),
+        child: Row(
+          children: [
+            Icon(
+              ok ? Icons.check_circle_rounded : Icons.error_rounded,
+              color: color,
+              size: AppIconSize.lg,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AppTypography.titleSmall),
+                  Text(detail, style: AppTypography.caption),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

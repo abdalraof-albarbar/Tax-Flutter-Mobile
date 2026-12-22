@@ -7,8 +7,11 @@ import 'report_screen.dart';
 import 'start_inspection_screen.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
+import 'widgets/layout.dart';
 import 'widgets/state_views.dart';
 import 'widgets/status_badge.dart';
+import 'widgets/visit_card.dart';
+import 'widgets/workflow_steps.dart';
 
 /// Details of one visit (task) and the next step the inspector can take.
 class VisitDetailsScreen extends StatefulWidget {
@@ -63,28 +66,43 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: c,
     builder: (context, _) => Scaffold(
-      appBar: AppBar(title: Text('مهمة رقم ${c.visit.id}')),
+      appBar: AppBar(title: const Text('تفاصيل المهمة')),
       body: RefreshIndicator(
         onRefresh: c.load,
         child: ListView(
-          padding: const EdgeInsets.all(AppSizes.page),
+          padding: pagePadding(context, top: AppSpacing.xs),
           children: [
             _header(),
-            const SizedBox(height: AppSizes.gap),
+            const SizedBox(height: AppSpacing.lg),
+            AppCard(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xs,
+                AppSpacing.md,
+                AppSpacing.xs,
+                AppSpacing.sm,
+              ),
+              child: WorkflowSteps(visit: c.visit),
+            ),
             if (c.error != null) ...[
+              const SizedBox(height: AppSpacing.sm),
               InfoBanner(
                 text: c.error!,
                 color: AppColors.danger,
-                icon: Icons.error_outline,
+                icon: Icons.error_outline_rounded,
+                actionLabel: 'إعادة المحاولة',
+                onAction: c.load,
               ),
-              const SizedBox(height: AppSizes.gap),
             ],
+            const SizedBox(height: AppSpacing.lg),
+            const SectionTitle('بيانات الزيارة'),
             _details(),
-            const SizedBox(height: AppSizes.gap),
-            if (c.loading && c.report == null && c.visit.hasReport)
-              const SkeletonList(count: 1)
-            else
-              _reportBlock(),
+            const SizedBox(height: AppSpacing.lg),
+            FadeSwitcher(
+              switchKey: c.report?.id ?? (c.loading ? 'loading' : 'none'),
+              child: c.loading && c.report == null && c.visit.hasReport
+                  ? const SkeletonList(count: 1)
+                  : _reportBlock(),
+            ),
           ],
         ),
       ),
@@ -94,64 +112,47 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
 
   Widget _header() {
     final v = c.visit;
-    return AppCard(
-      child: Row(
-        children: [
-          const IconTile(icon: Icons.storefront_outlined, size: 52),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  v.title,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                StatusBadge(v.status),
-              ],
-            ),
+    final stage = visitStage(v);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        IconTile(icon: Icons.storefront_outlined, color: stage.color, size: 56),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(v.title, style: AppTypography.headline),
+              const SizedBox(height: AppSpacing.xxs),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  StatusBadge(stage.label, color: stage.color),
+                  if (v.riskLevel != null) RiskTag(v.riskLevel!),
+                ],
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
   Widget _details() {
     final v = c.visit;
+    final business = v.business;
     return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Column(
-        children: [
-          InfoRow(icon: Icons.tag, label: 'رقم المهمة', value: '${v.id}'),
-          InfoRow(
-            icon: Icons.numbers,
-            label: 'الرقم الضريبي',
-            value: v.taxNumber,
-            ltr: true,
-          ),
-          InfoRow(
-            icon: Icons.event_outlined,
-            label: 'تاريخ الزيارة',
-            value: formatDate(v.date),
-          ),
-          if (v.business != null && v.business!.status.isNotEmpty)
-            InfoRow(
-              icon: Icons.storefront_outlined,
-              label: 'حالة المحل',
-              value: v.business!.status,
-            ),
-          if (v.riskLevel != null)
-            InfoRow(
-              icon: Icons.warning_amber_rounded,
-              label: 'مستوى الخطورة',
-              value: v.riskLevel!,
-            ),
-        ],
-      ),
+      child: FieldGrid([
+        Field('رقم المهمة', '${v.id}'),
+        Field('تاريخ الزيارة', formatDate(v.date)),
+        Field('الرقم الضريبي', v.taxNumber, ltr: true),
+        Field('حالة الزيارة', v.status),
+        if (business != null && business.status.isNotEmpty)
+          Field('حالة المحل', business.status),
+        if (v.riskLevel != null) Field('مستوى الخطورة', v.riskLevel!),
+      ]),
     );
   }
 
@@ -160,67 +161,74 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
     if (report == null) {
       if (c.visit.isCompleted) return const SizedBox.shrink();
       return const InfoBanner(
+        title: 'قبل بدء المعاينة',
         text:
-            'عند بدء المعاينة يُسجَّل موقعك الحالي (GPS) ووقت البدء مع المحضر. '
-            'تأكد أنك في موقع المحل قبل البدء.',
-        icon: Icons.my_location,
+            'يُسجَّل موقعك الحالي (GPS) ووقت البدء مع المحضر. '
+            'تأكد أنك في موقع المحل.',
+        icon: Icons.my_location_rounded,
       );
     }
-    return AppCard(
-      onTap: _openReport,
-      child: Row(
-        children: [
-          const IconTile(
-            icon: Icons.description_outlined,
-            color: AppColors.secondary,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'محضر رقم ${report.id}',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionTitle('المحضر'),
+        AppCard(
+          onTap: _openReport,
+          child: Row(
+            children: [
+              const IconTile(
+                icon: Icons.description_outlined,
+                color: AppColors.secondary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'محضر رقم ${report.id}',
+                      style: AppTypography.titleSmall,
+                    ),
+                    Text(
+                      formatDateTime(report.time),
+                      style: AppTypography.caption,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  formatDateTime(report.time),
-                  style: const TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
+              ),
+              StatusBadge(report.status),
+              const Icon(
+                Icons.chevron_right_rounded, // Mirrored in RTL: "forward".
+                color: AppColors.textMuted,
+              ),
+            ],
           ),
-          StatusBadge(report.status),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
   Widget? _actions() {
     final hasReport = c.visit.hasReport;
     if (c.visit.isCompleted && !hasReport) return null;
-    final Widget button;
     if (!hasReport) {
-      button = FilledButton.icon(
-        onPressed: c.busy || c.loading ? null : _startInspection,
-        icon: const Icon(Icons.play_arrow_rounded),
-        label: const Text('بدء المعاينة'),
-      );
-    } else {
-      button = FilledButton.icon(
-        onPressed: _openReport,
-        icon: const Icon(Icons.description_outlined),
-        label: Text(c.visit.isCompleted ? 'عرض المحضر' : 'متابعة المحضر'),
+      return BottomActionBar(
+        child: FilledButton.icon(
+          onPressed: c.busy || c.loading ? null : _startInspection,
+          icon: const Icon(Icons.play_arrow_rounded),
+          label: const Text('بدء المعاينة'),
+        ),
       );
     }
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: button,
+    return BottomActionBar(
+      child: FilledButton.icon(
+        onPressed: _openReport,
+        icon: Icon(
+          c.visit.isCompleted
+              ? Icons.description_outlined
+              : Icons.edit_document,
+        ),
+        label: Text(c.visit.isCompleted ? 'عرض المحضر' : 'متابعة المحضر'),
       ),
     );
   }

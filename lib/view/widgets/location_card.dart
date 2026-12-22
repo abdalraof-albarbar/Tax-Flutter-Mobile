@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../controllers/location_controller.dart';
+import '../../services/location_service.dart';
 import '../theme.dart';
 
-/// Shows whether GPS and the location permission are ready. A report can
-/// only be created with the inspector's location.
+/// Whether GPS and the location permission are ready, as a card row.
+/// A report can only be created with the inspector's location.
 class LocationCard extends StatelessWidget {
   const LocationCard({super.key, required this.location});
   final LocationController location;
@@ -20,48 +21,42 @@ class LocationCard extends StatelessWidget {
           : ready
           ? AppColors.success
           : AppColors.warning;
-      return Container(
-        padding: const EdgeInsets.all(14),
-        decoration: cardDecoration(),
+      return Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.md,
+          AppSpacing.sm,
+          AppSpacing.xs,
+          AppSpacing.sm,
+        ),
         child: Row(
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: AppColors.tint(color),
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                ready ? Icons.gps_fixed : Icons.gps_off,
+                ready ? Icons.gps_fixed_rounded : Icons.gps_off_rounded,
                 color: color,
+                size: AppIconSize.md,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'جاهزية الموقع',
-                    style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-                  ),
-                  const SizedBox(height: 2),
+                  const Text('الموقع (GPS)', style: AppTypography.titleSmall),
                   Text(
-                    location.readinessText,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: unknown ? AppColors.text : color,
+                    unknown && location.error != null
+                        ? location.error!
+                        : location.readinessText,
+                    style: AppTypography.caption.copyWith(
+                      color: unknown ? null : color,
                     ),
                   ),
-                  if (!ready && !unknown)
-                    const Text(
-                      'الموقع مطلوب لبدء المعاينة وإنشاء المحضر.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -71,6 +66,61 @@ class LocationCard extends StatelessWidget {
                 child: const Text('تفعيل'),
               ),
           ],
+        ),
+      );
+    },
+  );
+}
+
+/// GPS state in a small pill. Tapping it fixes the problem when it can.
+class LocationPill extends StatelessWidget {
+  const LocationPill({super.key, required this.location});
+  final LocationController location;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: location,
+    builder: (context, _) {
+      final r = location.readiness;
+      final (text, color) = switch (r) {
+        LocationReadiness.ready => ('الموقع جاهز', AppColors.accent),
+        null when location.error != null => (
+          'تعذر فحص الموقع',
+          AppColors.warning,
+        ),
+        null => ('جارٍ فحص الموقع', AppColors.onDarkMuted),
+        _ => ('الموقع غير مفعّل', AppColors.warning),
+      };
+      final fixable = r != null && r != LocationReadiness.ready;
+      return Material(
+        color: Colors.white.withValues(alpha: 0.08),
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: fixable ? location.openSettings : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: 6,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  r == LocationReadiness.ready
+                      ? Icons.gps_fixed
+                      : Icons.gps_not_fixed,
+                  size: 14,
+                  color: color,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  text,
+                  style: AppTypography.labelSmall.copyWith(color: color),
+                ),
+              ],
+            ),
+          ),
         ),
       );
     },

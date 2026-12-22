@@ -7,6 +7,8 @@ import 'format.dart';
 import 'navigation.dart';
 import 'theme.dart';
 import 'widgets/app_map.dart';
+import 'widgets/common.dart';
+import 'widgets/layout.dart';
 import 'widgets/state_views.dart';
 import 'widgets/status_badge.dart';
 
@@ -25,7 +27,9 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    // After the first frame: loading notifies listeners on other screens,
+    // which must not happen while widgets are building.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   void _load() {
@@ -99,11 +103,20 @@ class _MapScreenState extends State<MapScreen> {
                     mapPin(me, color: AppColors.secondary, icon: Icons.person),
                 ],
               ),
-              Positioned(
-                bottom: 12,
-                left: 12,
-                right: 12,
-                child: _Legend(count: _points.points.length, hasMe: me != null),
+              PositionedDirectional(
+                bottom: AppSpacing.md,
+                start: AppSpacing.md,
+                end: AppSpacing.md,
+                child: SafeArea(
+                  top: false,
+                  child: ContentWidth(
+                    maxWidth: 520,
+                    child: _Legend(
+                      count: _points.points.length,
+                      hasMe: me != null,
+                    ),
+                  ),
+                ),
               ),
             ],
           );
@@ -114,36 +127,53 @@ class _MapScreenState extends State<MapScreen> {
 
   void _showPoint(MapPoint point) => showModalBottomSheet<void>(
     context: context,
-    showDragHandle: true,
     builder: (sheet) => SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.md,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              point.visit.title,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
             Row(
               children: [
-                StatusBadge(point.report.status),
-                const SizedBox(width: 8),
-                Text(
-                  'محضر رقم ${point.report.id} - ${formatDate(point.report.time)}',
-                  style: const TextStyle(color: AppColors.textMuted),
+                IconTile(
+                  icon: Icons.storefront_outlined,
+                  color: statusColor(point.report.status),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(point.visit.title, style: AppTypography.titleMedium),
+                      Text(
+                        'محضر رقم ${point.report.id}  ·  '
+                        '${formatDate(point.report.time)}',
+                        style: AppTypography.caption,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            FilledButton(
+            const SizedBox(height: AppSpacing.sm),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: StatusBadge(point.report.status),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            FilledButton.icon(
               onPressed: () {
                 Navigator.pop(sheet);
                 openReport(context, widget.session, point.visit);
               },
-              child: const Text('فتح المحضر'),
+              icon: const Icon(Icons.description_outlined),
+              label: const Text('فتح المحضر'),
             ),
           ],
         ),
@@ -159,22 +189,34 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-    decoration: cardDecoration(),
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.md,
+      vertical: AppSpacing.sm,
+    ),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: AppRadius.card,
+      boxShadow: AppShadows.floating,
+    ),
     child: Row(
       children: [
-        const Icon(Icons.storefront, size: 18, color: AppColors.primary),
-        const SizedBox(width: 6),
-        Text('مواقع المحاضر: $count'),
-        const Spacer(),
+        const Icon(
+          Icons.storefront_rounded,
+          size: AppIconSize.md,
+          color: AppColors.primary,
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(
+          child: Text('مواقع المحاضر: $count', style: AppTypography.titleSmall),
+        ),
         if (hasMe) ...[
           const Icon(
-            Icons.person_pin_circle,
-            size: 18,
+            Icons.person_pin_circle_rounded,
+            size: AppIconSize.md,
             color: AppColors.secondary,
           ),
-          const SizedBox(width: 4),
-          const Text('موقعي'),
+          const SizedBox(width: AppSpacing.xxs),
+          const Text('موقعي', style: AppTypography.caption),
         ],
       ],
     ),

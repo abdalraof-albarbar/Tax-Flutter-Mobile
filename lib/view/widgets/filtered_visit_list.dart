@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../controllers/visits_controller.dart';
 import '../../models/visit.dart';
 import '../theme.dart';
+import 'layout.dart';
 import 'state_views.dart';
 import 'visit_card.dart';
 
@@ -42,105 +43,191 @@ class FilteredVisitList extends StatefulWidget {
 
 class _FilteredVisitListState extends State<FilteredVisitList> {
   late int _filter = widget.initialFilter;
-  String _search = '';
+  final _search = TextEditingController();
 
-  List<Visit> _visible() {
-    final query = _search.trim();
-    final filter = widget.filters[_filter.clamp(0, widget.filters.length - 1)];
-    return widget.source().where((v) {
-      if (!filter.test(v)) return false;
-      if (query.isEmpty) return true;
-      return v.title.contains(query) ||
-          v.taxNumber.contains(query) ||
-          '${v.id}' == query ||
-          '${v.reportId}' == query;
-    }).toList();
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  bool _matches(Visit v) {
+    final query = _search.text.trim();
+    if (query.isEmpty) return true;
+    return v.title.contains(query) ||
+        v.taxNumber.contains(query) ||
+        '${v.id}' == query ||
+        '${v.reportId}' == query;
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-        child: TextField(
-          onChanged: (value) => setState(() => _search = value),
-          decoration: const InputDecoration(
-            hintText: 'ابحث باسم المحل أو الرقم الضريبي أو الرقم',
-            prefixIcon: Icon(Icons.search),
-            isDense: true,
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.controller,
+    builder: (context, _) {
+      final all = widget.source().where(_matches).toList();
+      final filter =
+          widget.filters[_filter.clamp(0, widget.filters.length - 1)];
+      final visible = all.where(filter.test).toList();
+      return Column(
+        children: [
+          Padding(
+            padding: pagePadding(context, top: AppSpacing.xxs, bottom: 0),
+            child: _searchField(),
           ),
-        ),
-      ),
-      SizedBox(
-        height: 44,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          itemCount: widget.filters.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (context, i) => ChoiceChip(
-            label: Text(widget.filters[i].label),
-            selected: _filter == i,
-            onSelected: (_) => setState(() => _filter = i),
-            labelStyle: TextStyle(
-              color: _filter == i ? AppColors.primary : AppColors.text,
-              fontWeight: _filter == i ? FontWeight.w700 : FontWeight.w500,
+          const SizedBox(height: AppSpacing.sm),
+          _chips(all),
+          const SizedBox(height: AppSpacing.xs),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: widget.controller.load,
+              child: _list(visible),
             ),
           ),
-        ),
-      ),
-      const SizedBox(height: 4),
-      Expanded(
-        child: ListenableBuilder(
-          listenable: widget.controller,
-          builder: (context, _) => RefreshIndicator(
-            onRefresh: widget.controller.load,
-            child: _list(),
-          ),
-        ),
-      ),
-    ],
+        ],
+      );
+    },
   );
 
-  Widget _list() {
-    final c = widget.controller;
-    const padding = EdgeInsets.fromLTRB(16, 8, 16, 24);
-    // Lists must scroll so pull-to-refresh works on empty and error states.
-    if (!c.loaded && c.loading) {
-      return ListView(padding: padding, children: const [SkeletonList()]);
-    }
-    if (!c.loaded && c.error != null) {
-      return ListView(
-        padding: padding,
-        children: [ErrorState(message: c.error!, onRetry: c.load)],
+  Widget _searchField() => TextField(
+    controller: _search,
+    onChanged: (_) => setState(() {}),
+    textInputAction: TextInputAction.search,
+    onTapOutside: (_) => FocusScope.of(context).unfocus(),
+    decoration: InputDecoration(
+      hintText: 'ابحث باسم المحل أو الرقم الضريبي أو الرقم',
+      prefixIcon: const Icon(Icons.search_rounded),
+      isDense: true,
+      suffixIcon: _search.text.isEmpty
+          ? null
+          : IconButton(
+              tooltip: 'مسح البحث',
+              icon: const Icon(Icons.close_rounded),
+              onPressed: () => setState(_search.clear),
+            ),
+    ),
+  );
+
+  /// Phones scroll the chips sideways; wide screens show them all.
+  Widget _chips(List<Visit> searched) {
+    final side = pagePadding(context).left;
+    final chips = [
+      for (var i = 0; i < widget.filters.length; i++) _chip(i, searched),
+    ];
+    if (MediaQuery.sizeOf(context).width >= AppBreakpoints.tablet) {
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: side),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: chips,
+          ),
+        ),
       );
     }
-    final visits = _visible();
-    return ListView.builder(
-      padding: padding,
-      physics: const AlwaysScrollableScrollPhysics(),
-      itemCount: visits.isEmpty ? 1 : visits.length + (c.error != null ? 1 : 0),
-      itemBuilder: (context, i) {
-        if (visits.isEmpty) {
-          return EmptyState(
-            title: _search.isEmpty ? widget.emptyTitle : 'لا توجد نتائج للبحث',
-            text: _search.isEmpty ? 'اسحب للأسفل للتحديث.' : null,
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: EdgeInsets.symmetric(horizontal: side),
+      child: Row(
+        children: [
+          for (final (i, chip) in chips.indexed) ...[
+            if (i > 0) const SizedBox(width: AppSpacing.xs),
+            chip,
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(int i, List<Visit> searched) {
+    final on = _filter == i;
+    final f = widget.filters[i];
+    final count = searched.where(f.test).length;
+    return ChoiceChip(
+      selected: on,
+      onSelected: (_) => setState(() => _filter = i),
+      side: BorderSide(color: on ? AppColors.secondary : AppColors.border),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      labelPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(f.label),
+          const SizedBox(width: 6),
+          Text(
+            '$count',
+            style: TextStyle(
+              color: on ? AppColors.onDarkMuted : AppColors.textMuted,
+            ),
+          ),
+        ],
+      ),
+      labelStyle: AppTypography.labelSmall.copyWith(
+        color: on ? Colors.white : AppColors.text,
+      ),
+    );
+  }
+
+  Widget _list(List<Visit> visits) {
+    final c = widget.controller;
+    final padding = pagePadding(context, top: AppSpacing.xs);
+    // Lists must scroll so pull-to-refresh works on empty and error states.
+    Widget fixed(String key, Widget child) => FadeSwitcher(
+      switchKey: key,
+      child: ListView(
+        padding: padding,
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [child],
+      ),
+    );
+    if (!c.loaded && c.loading) return fixed('loading', const SkeletonList());
+    if (!c.loaded && c.error != null) {
+      return fixed('error', ErrorState(message: c.error!, onRetry: c.load));
+    }
+    if (visits.isEmpty) {
+      final searching = _search.text.trim().isNotEmpty;
+      return fixed(
+        'empty',
+        EmptyState(
+          title: searching ? 'لا توجد نتائج للبحث' : widget.emptyTitle,
+          text: searching
+              ? 'جرّب كلمة أخرى أو امسح البحث.'
+              : 'اسحب للأسفل للتحديث.',
+          icon: searching ? Icons.search_off_rounded : Icons.inbox_outlined,
+        ),
+      );
+    }
+    final failed = c.error != null;
+    return FadeSwitcher(
+      switchKey: 'list',
+      child: ListView.builder(
+        padding: padding,
+        physics: const AlwaysScrollableScrollPhysics(),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        itemCount: visits.length + (failed ? 1 : 0),
+        itemBuilder: (context, i) {
+          if (failed && i == 0) {
+            // A refresh failed but the older data is still shown.
+            return Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: InfoBanner(
+                text: c.error!,
+                color: AppColors.danger,
+                icon: Icons.error_outline_rounded,
+                actionLabel: 'إعادة المحاولة',
+                onAction: c.load,
+              ),
+            );
+          }
+          final visit = visits[failed ? i - 1 : i];
+          return VisitCard(
+            visit: visit,
+            showReport: widget.showReport,
+            onTap: () => widget.onOpen(visit),
           );
-        }
-        if (i == visits.length) {
-          // A refresh failed but older data is still shown.
-          return InfoBanner(
-            text: c.error!,
-            color: AppColors.danger,
-            icon: Icons.error_outline,
-          );
-        }
-        return VisitCard(
-          visit: visits[i],
-          showReport: widget.showReport,
-          onTap: () => widget.onOpen(visits[i]),
-        );
-      },
+        },
+      ),
     );
   }
 }

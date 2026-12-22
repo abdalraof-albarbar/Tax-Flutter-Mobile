@@ -1,182 +1,233 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../controllers/location_controller.dart';
+import '../../controllers/visits_controller.dart';
 import '../../models/user.dart';
+import '../../models/visit.dart';
 import '../format.dart';
 import '../theme.dart';
+import 'common.dart';
+import 'location_card.dart';
+import 'status_badge.dart';
+import 'visit_card.dart';
 
-/// Compact top bar: emblem and application name.
-class AppHeader extends StatelessWidget {
-  const AppHeader({super.key, this.trailing});
-  final Widget? trailing;
+/// The dark header of the home screen: who is signed in, GPS state and the
+/// three task numbers.
+class HomeHeader extends StatelessWidget {
+  const HomeHeader({
+    super.key,
+    required this.user,
+    required this.visits,
+    required this.location,
+  });
+  final User user;
+  final VisitsController visits;
+  final LocationController location;
+
+  String get _greeting =>
+      DateTime.now().hour < 12 ? 'صباح الخير' : 'مساء الخير';
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: AppColors.primary,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: const Icon(
-          Icons.account_balance_outlined,
-          color: Colors.white,
-          size: 22,
+      Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
+            child: const Icon(
+              Icons.account_balance_outlined,
+              color: AppColors.accent,
+              size: AppIconSize.md,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          const Expanded(
+            child: Text(
+              'منظومة التفتيش الضريبي',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppColors.onDarkMuted,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          LocationPill(location: location),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.lg),
+      Row(
+        children: [
+          CircleAvatar(
+            radius: 26,
+            backgroundColor: AppColors.accent.withValues(alpha: 0.16),
+            child: Text(
+              initialOf(user.name),
+              style: AppTypography.titleLarge.copyWith(color: Colors.white),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _greeting,
+                  style: AppTypography.body.copyWith(
+                    color: AppColors.onDarkMuted,
+                  ),
+                ),
+                Text(
+                  user.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.headline.copyWith(color: Colors.white),
+                ),
+                const Text(
+                  'مفتش ميداني',
+                  style: TextStyle(color: AppColors.accent, fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.lg),
+      _stats(),
+    ],
+  );
+
+  Widget _stats() {
+    String show(int n) => visits.loaded ? '$n' : '—';
+    final divider = VerticalDivider(
+      width: 1,
+      thickness: 1,
+      color: Colors.white.withValues(alpha: 0.12),
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.06),
+        borderRadius: AppRadius.card,
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            _Stat(show(visits.newCount), 'مهام جديدة'),
+            divider,
+            _Stat(show(visits.underReviewCount), 'بانتظار المراجعة'),
+            divider,
+            _Stat(show(visits.completedCount), 'مكتملة'),
+          ],
         ),
       ),
-      const SizedBox(width: 10),
-      const Expanded(
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat(this.value, this.label);
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Semantics(
+      label: '$label: $value',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'منظومة التفتيش الضريبي',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              value,
+              style: AppTypography.headline.copyWith(color: Colors.white),
             ),
             Text(
-              'مصلحة الضرائب - ليبيا',
-              style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+              label,
+              textAlign: TextAlign.center,
+              style: AppTypography.caption.copyWith(
+                color: AppColors.onDarkMuted,
+              ),
             ),
           ],
         ),
       ),
-      ?trailing,
-    ],
+    ),
   );
 }
 
-/// The inspector card at the top of the home screen. Shows only what the
-/// server returns for the account (GET /me).
-class ProfileCard extends StatelessWidget {
-  const ProfileCard({super.key, required this.user});
-  final User user;
+/// The one visit to work on now, with its main action.
+class NextTaskCard extends StatelessWidget {
+  const NextTaskCard({super.key, required this.visit, required this.onOpen});
+  final Visit visit;
+  final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      color: AppColors.secondary,
-      borderRadius: BorderRadius.circular(16),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x33102D38),
-          blurRadius: 18,
-          offset: Offset(0, 8),
-        ),
-      ],
-    ),
-    child: Row(
-      children: [
-        Container(
-          width: 56,
-          height: 56,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.accent.withValues(alpha: 0.18),
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.accent, width: 1.5),
-          ),
-          child: Text(
-            initialOf(user.name),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    final stage = visitStage(visit);
+    return AppCard(
+      onTap: onOpen,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Text(
-                user.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
+              StatusBadge(stage.label, color: stage.color),
+              const Spacer(),
+              const Icon(
+                Icons.event_outlined,
+                size: AppIconSize.sm,
+                color: AppColors.textMuted,
               ),
-              const SizedBox(height: 4),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.accent.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Text(
-                  'مفتش ميداني',
-                  style: TextStyle(color: Color(0xFF99F6E4), fontSize: 12),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                user.email,
-                textDirection: TextDirection.ltr,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Color(0xFFB6C6CC), fontSize: 13),
-              ),
+              const SizedBox(width: AppSpacing.xxs),
+              Text(formatDay(visit.date), style: AppTypography.caption),
             ],
           ),
-        ),
-        const Icon(Icons.verified_user_outlined, color: AppColors.accent),
-      ],
-    ),
-  );
-}
-
-/// Small statistic card: a large number and a short label.
-class NumberCard extends StatelessWidget {
-  const NumberCard({
-    super.key,
-    required this.value,
-    required this.label,
-    required this.icon,
-    required this.color,
-  });
-  final String value;
-  final String label;
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: cardDecoration(),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, color: color, size: 20),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w700,
-            color: color,
-            height: 1.1,
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            visit.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.titleLarge,
           ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-        ),
-      ],
-    ),
-  );
+          Text(
+            'الرقم الضريبي ${visit.taxNumber}  ·  زيارة ${visit.id}',
+            style: AppTypography.caption,
+          ),
+          if (visit.riskLevel != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: RiskTag(visit.riskLevel!),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          FilledButton.icon(
+            onPressed: onOpen,
+            icon: Icon(
+              visit.hasReport ? Icons.edit_document : Icons.play_arrow_rounded,
+            ),
+            label: Text(visit.hasReport ? 'متابعة المحضر' : 'بدء المعاينة'),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-/// Near-square shortcut card for the home grid.
-class FeatureCard extends StatelessWidget {
-  const FeatureCard({
+/// A shortcut to a screen that is not a tab (pending reports, the map).
+class ShortcutTile extends StatelessWidget {
+  const ShortcutTile({
     super.key,
     required this.icon,
     required this.title,
@@ -193,74 +244,48 @@ class FeatureCard extends StatelessWidget {
   final int? count;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: cardDecoration(),
-    child: Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSizes.radius),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: AppColors.tint(color),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(icon, color: color, size: 22),
-                  ),
-                  const Spacer(),
-                  if (count != null && count! > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: color,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        '$count',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+              IconTile(icon: icon, color: color, size: 40),
               const Spacer(),
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 12,
+              if (count != null && count! > 0)
+                Container(
+                  constraints: const BoxConstraints(minWidth: 26),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Text(
+                    '$count',
+                    textAlign: TextAlign.center,
+                    style: AppTypography.labelSmall.copyWith(
+                      color: Colors.white,
+                    ),
+                  ),
+                )
+              else
+                const Icon(
+                  Icons.chevron_right_rounded, // Mirrored in RTL: "forward".
                   color: AppColors.textMuted,
                 ),
-              ),
             ],
           ),
-        ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(title, style: AppTypography.titleSmall),
+          Text(subtitle, style: AppTypography.caption),
+        ],
       ),
     ),
   );
