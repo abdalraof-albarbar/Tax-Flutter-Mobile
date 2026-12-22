@@ -48,7 +48,7 @@ ThemeData buildAppTheme() {
     ),
     splashFactory: InkSparkle.splashFactory,
     appBarTheme: const AppBarThemeData(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.surface,
       foregroundColor: AppColors.text,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
@@ -56,6 +56,7 @@ ThemeData buildAppTheme() {
       elevation: 0,
       titleSpacing: AppSpacing.md,
       titleTextStyle: AppTypography.titleLarge,
+      shape: Border(bottom: BorderSide(color: AppColors.border)),
     ),
     cardTheme: const CardThemeData(
       color: AppColors.surface,
@@ -83,8 +84,8 @@ ThemeData buildAppTheme() {
       labelStyle: AppTypography.bodyMuted,
       prefixIconColor: AppColors.textMuted,
       suffixIconColor: AppColors.textMuted,
-      border: inputBorder(AppColors.border),
-      enabledBorder: inputBorder(AppColors.border),
+      border: inputBorder(AppColors.inputBorder),
+      enabledBorder: inputBorder(AppColors.inputBorder),
       focusedBorder: inputBorder(AppColors.primary, 1.5),
       errorBorder: inputBorder(AppColors.danger),
       focusedErrorBorder: inputBorder(AppColors.danger, 1.5),
@@ -101,7 +102,7 @@ ThemeData buildAppTheme() {
         disabledForegroundColor: AppColors.textMuted,
         minimumSize: buttonSize,
         shape: controlShape,
-        textStyle: AppTypography.label.copyWith(fontSize: 15),
+        textStyle: AppTypography.label.copyWith(fontSize: 16),
         elevation: 0,
       ),
     ),
@@ -112,7 +113,7 @@ ThemeData buildAppTheme() {
         side: const BorderSide(color: AppColors.border),
         backgroundColor: AppColors.surface,
         shape: controlShape,
-        textStyle: AppTypography.label.copyWith(fontSize: 15),
+        textStyle: AppTypography.label.copyWith(fontSize: 16),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -128,7 +129,7 @@ ThemeData buildAppTheme() {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.surface,
-      selectedColor: AppColors.secondary,
+      selectedColor: AppColors.primary,
       side: const BorderSide(color: AppColors.border),
       shape: const StadiumBorder(),
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
@@ -149,7 +150,7 @@ ThemeData buildAppTheme() {
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.surface,
-      indicatorColor: AppColors.tint(AppColors.primary),
+      indicatorColor: AppColors.primary,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       height: 68,
@@ -161,14 +162,14 @@ ThemeData buildAppTheme() {
         ),
       ),
       iconTheme: selected(
-        const IconThemeData(color: AppColors.primary, size: AppIconSize.lg),
+        const IconThemeData(color: Colors.white, size: AppIconSize.lg),
         const IconThemeData(color: AppColors.textMuted, size: AppIconSize.lg),
       ),
     ),
     navigationRailTheme: NavigationRailThemeData(
       backgroundColor: AppColors.surface,
-      indicatorColor: AppColors.tint(AppColors.primary),
-      selectedIconTheme: const IconThemeData(color: AppColors.primary),
+      indicatorColor: AppColors.primary,
+      selectedIconTheme: const IconThemeData(color: Colors.white),
       unselectedIconTheme: const IconThemeData(color: AppColors.textMuted),
       selectedLabelTextStyle: AppTypography.labelSmall.copyWith(
         color: AppColors.primary,
@@ -200,7 +201,7 @@ ThemeData buildAppTheme() {
       titleTextStyle: AppTypography.titleLarge,
       contentTextStyle: AppTypography.bodyMuted,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
+        borderRadius: BorderRadius.all(Radius.circular(24)),
       ),
     ),
     tooltipTheme: TooltipThemeData(

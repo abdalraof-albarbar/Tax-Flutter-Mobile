@@ -7,12 +7,15 @@ import 'map_screen.dart';
 import 'navigation.dart';
 import 'reports_screen.dart';
 import 'theme.dart';
+import 'visits_screen.dart';
 import 'widgets/common.dart';
 import 'widgets/home_cards.dart';
 import 'widgets/layout.dart';
 import 'widgets/state_views.dart';
 import 'widgets/visit_card.dart';
+import 'widgets/visit_hero.dart';
 
+/// "الرئيسية": the next task first, then the numbers and the latest tasks.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.session, required this.onOpenTab});
   final Session session;
@@ -23,57 +26,26 @@ class HomeScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final side = pagePadding(context).left;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
-      child: Column(
-        children: [
-          // Keeps the status bar dark while the page scrolls under it.
-          Container(
-            height: MediaQuery.paddingOf(context).top,
-            color: AppColors.secondary,
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.dark,
+    child: SafeArea(
+      bottom: false,
+      child: RefreshIndicator(
+        onRefresh: _refresh,
+        child: ListenableBuilder(
+          listenable: session.visits,
+          builder: (context, _) => ListView(
+            padding: pagePadding(context),
+            children: [
+              HomeHeader(user: session.user, location: session.location),
+              const SizedBox(height: AppSpacing.xs),
+              _body(context),
+            ],
           ),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: _refresh,
-              child: ListenableBuilder(
-                listenable: session.visits,
-                builder: (context, _) => ListView(
-                  padding: EdgeInsets.zero,
-                  children: [
-                    Container(
-                      padding: EdgeInsets.fromLTRB(
-                        side,
-                        AppSpacing.xs,
-                        side,
-                        AppSpacing.xl,
-                      ),
-                      decoration: const BoxDecoration(
-                        color: AppColors.secondary,
-                        borderRadius: BorderRadius.vertical(
-                          bottom: Radius.circular(24),
-                        ),
-                      ),
-                      child: HomeHeader(
-                        user: session.user,
-                        visits: session.visits,
-                        location: session.location,
-                      ),
-                    ),
-                    Padding(
-                      padding: pagePadding(context, top: AppSpacing.md),
-                      child: _body(context),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
-    );
-  }
+    ),
+  );
 
   Widget _body(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.tablet;
@@ -82,9 +54,15 @@ class HomeScreen extends StatelessWidget {
       children: [
         const SectionTitle('المهمة التالية'),
         _next(context),
-        const SizedBox(height: AppSpacing.lg),
-        const SectionTitle('الوصول السريع'),
-        _shortcuts(context),
+        const SizedBox(height: AppSpacing.sm),
+        _stats(context),
+        const SizedBox(height: AppSpacing.sm),
+        LinkRow(
+          icon: Icons.map_outlined,
+          title: 'خريطة المحاضر',
+          subtitle: 'مواقع المعاينات',
+          onTap: () => _push(context, MapScreen(session: session)),
+        ),
       ],
     );
     final recent = Column(
@@ -165,6 +143,10 @@ class HomeScreen extends StatelessWidget {
       ),
   ];
 
+  void _push(BuildContext context, Widget screen) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => screen));
+
   void _openNext(BuildContext context, Visit visit) => visit.hasReport
       ? openReport(context, session, visit)
       : openVisit(context, session, visit);
@@ -183,10 +165,7 @@ class HomeScreen extends StatelessWidget {
           ? const AppCard(
               child: Row(
                 children: [
-                  IconTile(
-                    icon: Icons.task_alt_rounded,
-                    color: AppColors.success,
-                  ),
+                  IconTile(icon: Icons.task_alt_rounded),
                   SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Column(
@@ -206,49 +185,55 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
             )
-          : NextTaskCard(visit: next, onOpen: () => _openNext(context, next)),
+          : VisitHero(visit: next, onOpen: () => _openNext(context, next)),
     );
   }
 
-  Widget _shortcuts(BuildContext context) => IntrinsicHeight(
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: ShortcutTile(
-            icon: Icons.hourglass_top_rounded,
-            title: 'بانتظار المراجعة',
-            subtitle: 'محاضر لدى المشرف',
-            color: AppColors.warning,
-            count: session.visits.underReviewCount,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => ReportsScreen(
-                  session: session,
-                  initialStatus: ReportStatus.pendingReview,
-                  standalone: true,
-                ),
-              ),
-            ),
+  /// The three task numbers. Each opens its own list.
+  Widget _stats(BuildContext context) {
+    final v = session.visits;
+    final tiles = [
+      StatTile(
+        value: v.loaded ? v.newCount : null,
+        label: 'مهام جديدة',
+        onTap: () => _push(
+          context,
+          VisitsScreen(session: session, initialFilter: VisitsScreen.newVisits),
+        ),
+      ),
+      StatTile(
+        value: v.loaded ? v.underReviewCount : null,
+        label: 'بانتظار المراجعة',
+        onTap: () => _push(
+          context,
+          ReportsScreen(
+            session: session,
+            initialStatus: ReportStatus.pendingReview,
+            standalone: true,
           ),
         ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: ShortcutTile(
-            icon: Icons.map_outlined,
-            title: 'خريطة المحاضر',
-            subtitle: 'مواقع المعاينات',
-            color: AppColors.info,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => MapScreen(session: session),
-              ),
-            ),
-          ),
+      ),
+      StatTile(
+        value: v.loaded ? v.completedCount : null,
+        label: 'مكتملة',
+        onTap: () => _push(
+          context,
+          VisitsScreen(session: session, initialFilter: VisitsScreen.completed),
         ),
-      ],
-    ),
-  );
+      ),
+    ];
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, tile) in tiles.indexed) ...[
+            if (i > 0) const SizedBox(width: AppSpacing.sm),
+            Expanded(child: tile),
+          ],
+        ],
+      ),
+    );
+  }
 
   List<Widget> _recent(BuildContext context) {
     final v = session.visits;

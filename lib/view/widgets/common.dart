@@ -17,11 +17,9 @@ class SectionTitle extends StatelessWidget {
   final IconData? actionIcon;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.only(
-      top: AppSpacing.xs,
-      bottom: AppSpacing.xs,
-    ),
+  // The same height with or without an action, so titles side by side align.
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 48),
     child: Row(
       children: [
         Expanded(
@@ -93,93 +91,23 @@ class _AppCardState extends State<AppCard> {
   );
 }
 
-/// One label and value in a [FieldGrid].
-class Field {
-  const Field(this.label, this.value, {this.ltr = false, this.wide = false});
-  final String label;
-  final String value;
-
-  /// Numbers and codes read left to right.
-  final bool ltr;
-
-  /// Takes the full row instead of half.
-  final bool wide;
-}
-
-/// Label-over-value pairs in two columns: compact and easy to scan.
-class FieldGrid extends StatelessWidget {
-  const FieldGrid(this.fields, {super.key});
-  final List<Field> fields;
+/// The emblem of the authority on a white tile, for blue backgrounds.
+class AppEmblem extends StatelessWidget {
+  const AppEmblem({super.key, this.size = 60});
+  final double size;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      const gap = AppSpacing.md;
-      final half = (box.maxWidth - gap) / 2;
-      return Wrap(
-        spacing: gap,
-        runSpacing: AppSpacing.md,
-        children: [
-          for (final f in fields)
-            SizedBox(
-              width: f.wide ? box.maxWidth : half,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(f.label, style: AppTypography.caption),
-                  const SizedBox(height: 2),
-                  Text(
-                    f.value,
-                    textDirection: f.ltr ? TextDirection.ltr : null,
-                    textAlign: TextAlign.start,
-                    style: AppTypography.titleSmall,
-                  ),
-                ],
-              ),
-            ),
-        ],
-      );
-    },
-  );
-}
-
-/// Icon, label and value on one line: for settings-style lists.
-class InfoRow extends StatelessWidget {
-  const InfoRow({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.ltr = false,
-  });
-  final IconData icon;
-  final String label;
-  final String value;
-  final bool ltr;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(
-      horizontal: AppSpacing.md,
-      vertical: AppSpacing.sm,
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(size * 0.28),
     ),
-    child: Row(
-      children: [
-        Icon(icon, size: AppIconSize.md, color: AppColors.textMuted),
-        const SizedBox(width: AppSpacing.sm),
-        Text(label, style: AppTypography.bodyMuted),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            textDirection: ltr ? TextDirection.ltr : null,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.titleSmall,
-          ),
-        ),
-      ],
+    child: Icon(
+      Icons.account_balance_rounded,
+      color: AppColors.primary,
+      size: size * 0.55,
     ),
   );
 }

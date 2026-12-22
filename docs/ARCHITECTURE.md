@@ -38,11 +38,13 @@ flowchart LR
 | `view/app.dart` | يختار الشاشة حسب الحالة |
 | `view/main_shell.dart` | الشريط السفلي: الرئيسية، المهام، المحاضر، حسابي |
 | `view/theme.dart` | نظام التصميم: يصدّر الملفات الثلاثة التالية |
-| `view/theme/tokens.dart` | الألوان (`AppColors`)، المسافات 4–40 (`AppSpacing`)، الزوايا، الظلال، مدد الحركة (تُلغى عند تقليل الحركة)، نقاط التجاوب |
-| `view/theme/typography.dart` | سلّم الخطوط (`AppTypography`) بخط IBM Plex Sans Arabic |
+| `view/theme/tokens.dart` | الألوان بدرجات الأزرق (`AppColors`)، المسافات 4–40 (`AppSpacing`)، الزوايا، الظلال، مدد الحركة (تُلغى عند تقليل الحركة)، نقاط التجاوب |
+| `view/theme/typography.dart` | سلّم الخطوط (`AppTypography`) بخط Noto Sans Arabic |
 | `view/theme/app_theme.dart` | ثيم Material 3 المبني من القيم السابقة |
 | `view/widgets/` | قطع مشتركة: بطاقات، شارة الحالة، حالات التحميل والخطأ، الخريطة |
 | `view/widgets/layout.dart` | عرض المحتوى على الأجهزة اللوحية، شريط الإجراء السفلي، انتقال ناعم بين الحالات |
+| `view/widgets/visit_hero.dart` | البطاقة الزرقاء للزيارة: المهمة التالية في الرئيسية وأعلى تفاصيل المهمة |
+| `view/widgets/info_list.dart` | صفوف "الاسم والقيمة" في الحساب والتفاصيل والمحضر |
 | `view/widgets/workflow_steps.dart` | خطوات الزيارة: بدء المعاينة ← تعبئة المحضر ← إنهاء الزيارة |
 
 ## سير العمل (كل خطوة route موجود في `routes/flutter.php`)

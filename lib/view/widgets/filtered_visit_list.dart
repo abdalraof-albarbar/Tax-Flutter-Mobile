@@ -70,13 +70,28 @@ class _FilteredVisitListState extends State<FilteredVisitList> {
       final visible = all.where(filter.test).toList();
       return Column(
         children: [
-          Padding(
-            padding: pagePadding(context, top: AppSpacing.xxs, bottom: 0),
-            child: _searchField(),
+          // One white block with the title bar above it.
+          Container(
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              border: Border(bottom: BorderSide(color: AppColors.border)),
+            ),
+            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: pagePadding(
+                    context,
+                    top: AppSpacing.xxs,
+                    bottom: AppSpacing.xs,
+                  ),
+                  child: _searchField(),
+                ),
+                _chips(all),
+              ],
+            ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          _chips(all),
-          const SizedBox(height: AppSpacing.xs),
           Expanded(
             child: RefreshIndicator(
               onRefresh: widget.controller.load,
@@ -147,14 +162,14 @@ class _FilteredVisitListState extends State<FilteredVisitList> {
     return ChoiceChip(
       selected: on,
       onSelected: (_) => setState(() => _filter = i),
-      side: BorderSide(color: on ? AppColors.secondary : AppColors.border),
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      side: BorderSide(color: on ? AppColors.primary : AppColors.border),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
       labelPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(f.label),
-          const SizedBox(width: 6),
+          const SizedBox(width: AppSpacing.xxs),
           Text(
             '$count',
             style: TextStyle(
@@ -171,7 +186,7 @@ class _FilteredVisitListState extends State<FilteredVisitList> {
 
   Widget _list(List<Visit> visits) {
     final c = widget.controller;
-    final padding = pagePadding(context, top: AppSpacing.xs);
+    final padding = pagePadding(context);
     // Lists must scroll so pull-to-refresh works on empty and error states.
     Widget fixed(String key, Widget child) => FadeSwitcher(
       switchKey: key,

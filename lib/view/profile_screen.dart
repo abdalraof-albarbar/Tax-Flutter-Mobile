@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../controllers/session.dart';
-import 'format.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
+import 'widgets/home_cards.dart';
+import 'widgets/info_list.dart';
 import 'widgets/layout.dart';
 import 'widgets/location_card.dart';
 import 'widgets/state_views.dart';
@@ -31,36 +32,47 @@ class ProfileScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('حسابي')),
       body: ListView(
-        padding: pagePadding(context, top: AppSpacing.xs),
+        padding: pagePadding(context),
         children: [
-          Column(
-            children: [
-              CircleAvatar(
-                radius: 40,
-                backgroundColor: AppColors.secondary,
-                child: Text(
-                  initialOf(user.name),
-                  style: AppTypography.headline.copyWith(
-                    color: Colors.white,
-                    fontSize: 28,
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            decoration: const BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: AppRadius.card,
+            ),
+            child: Row(
+              children: [
+                UserAvatar(
+                  user.name,
+                  radius: 32,
+                  color: AppColors.surface,
+                  textColor: AppColors.primary,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        user.name,
+                        style: AppTypography.titleLarge.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                      Text(
+                        user.email,
+                        textDirection: TextDirection.ltr,
+                        style: AppTypography.body.copyWith(
+                          color: AppColors.onDarkMuted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                user.name,
-                textAlign: TextAlign.center,
-                style: AppTypography.titleLarge,
-              ),
-              const SizedBox(height: AppSpacing.xxs),
-              Text(
-                user.email,
-                textDirection: TextDirection.ltr,
-                style: AppTypography.caption,
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: AppSpacing.lg),
           if (user.mustChangePassword) ...[
             const InfoBanner(
               title: 'تغيير كلمة المرور مطلوب',
@@ -71,30 +83,15 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
           ],
           const SectionTitle('بيانات الحساب'),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                const InfoRow(
-                  icon: Icons.badge_outlined,
-                  label: 'الدور',
-                  value: 'مفتش ميداني',
-                ),
-                const Divider(indent: 48),
-                InfoRow(
-                  icon: Icons.tag_rounded,
-                  label: 'رقم المستخدم',
-                  value: '${user.id}',
-                ),
-                const Divider(indent: 48),
-                InfoRow(
-                  icon: Icons.verified_user_outlined,
-                  label: 'حالة الحساب',
-                  value: user.isActive ? 'مفعّل' : 'غير مفعّل',
-                ),
-              ],
+          InfoList([
+            const InfoRow('الدور', 'مفتش ميداني', icon: Icons.badge_outlined),
+            InfoRow('رقم المستخدم', '${user.id}', icon: Icons.tag_rounded),
+            InfoRow(
+              'حالة الحساب',
+              user.isActive ? 'مفعّل' : 'غير مفعّل',
+              icon: Icons.verified_user_outlined,
             ),
-          ),
+          ]),
           const SizedBox(height: AppSpacing.lg),
           const SectionTitle('الجهاز'),
           AppCard(

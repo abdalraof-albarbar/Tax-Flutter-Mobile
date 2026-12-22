@@ -83,42 +83,55 @@ class LocationPill extends StatelessWidget {
     builder: (context, _) {
       final r = location.readiness;
       final (text, color) = switch (r) {
-        LocationReadiness.ready => ('الموقع جاهز', AppColors.accent),
+        LocationReadiness.ready => ('الموقع جاهز', AppColors.success),
         null when location.error != null => (
           'تعذر فحص الموقع',
           AppColors.warning,
         ),
-        null => ('جارٍ فحص الموقع', AppColors.onDarkMuted),
+        null => ('جارٍ فحص الموقع', AppColors.textMuted),
         _ => ('الموقع غير مفعّل', AppColors.warning),
       };
       final fixable = r != null && r != LocationReadiness.ready;
-      return Material(
-        color: Colors.white.withValues(alpha: 0.08),
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: fixable ? location.openSettings : null,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: 6,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  r == LocationReadiness.ready
-                      ? Icons.gps_fixed
-                      : Icons.gps_not_fixed,
-                  size: 14,
-                  color: color,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  text,
-                  style: AppTypography.labelSmall.copyWith(color: color),
-                ),
-              ],
+      final pill = DecoratedBox(
+        decoration: ShapeDecoration(
+          color: AppColors.tintOnWhite(color),
+          shape: const StadiumBorder(),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: 6,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                r == LocationReadiness.ready
+                    ? Icons.gps_fixed
+                    : Icons.gps_not_fixed,
+                size: 14,
+                color: color,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                text,
+                style: AppTypography.labelSmall.copyWith(color: color),
+              ),
+            ],
+          ),
+        ),
+      );
+      // The pill looks small, but the area that reacts to a tap is 48 high.
+      return Semantics(
+        button: fixable,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: fixable ? location.openSettings : null,
+            customBorder: const StadiumBorder(),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Center(widthFactor: 1, heightFactor: 1, child: pill),
             ),
           ),
         ),

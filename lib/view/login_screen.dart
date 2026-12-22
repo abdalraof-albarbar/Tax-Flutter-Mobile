@@ -38,8 +38,15 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 const Expanded(
                   child: ColoredBox(
-                    color: AppColors.secondary,
-                    child: SafeArea(child: Center(child: _Brand())),
+                    color: AppColors.primary,
+                    child: SafeArea(
+                      child: Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(AppSpacing.xl),
+                          child: _Brand(),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
                 Expanded(
@@ -58,34 +65,40 @@ class _LoginScreenState extends State<LoginScreen> {
               ],
             );
           }
-          return SingleChildScrollView(
-            child: Column(
-              children: [
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpacing.xl,
-                    MediaQuery.paddingOf(context).top + AppSpacing.xxl,
-                    AppSpacing.xl,
-                    64,
-                  ),
-                  decoration: const BoxDecoration(
-                    color: AppColors.secondary,
-                    borderRadius: BorderRadius.vertical(
-                      bottom: Radius.circular(28),
-                    ),
-                  ),
-                  child: const _Brand(),
-                ),
-                Transform.translate(
-                  offset: const Offset(0, -40),
+          // Phones: the brand on blue, the form on a white sheet that fills
+          // the rest of the screen.
+          return ColoredBox(
+            color: AppColors.primary,
+            child: CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpacing.xl,
+                      MediaQuery.paddingOf(context).top + AppSpacing.xxl,
+                      AppSpacing.xl,
+                      AppSpacing.xxl,
                     ),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 460),
-                      child: _form(),
+                    child: const _Brand(),
+                  ),
+                ),
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Container(
+                    padding: const EdgeInsets.all(AppSpacing.xl),
+                    decoration: const BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: AppRadius.sheet,
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 460),
+                          child: _form(),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -97,48 +110,45 @@ class _LoginScreenState extends State<LoginScreen> {
     ),
   );
 
-  Widget _form() => Container(
-    padding: const EdgeInsets.all(AppSpacing.lg),
-    decoration: cardDecoration().copyWith(boxShadow: AppShadows.floating),
-    child: AutofillGroup(
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text('تسجيل الدخول', style: AppTypography.titleLarge),
-            const Text(
-              'استخدم الحساب الذي أنشأته لك الإدارة.',
-              style: AppTypography.caption,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            _emailField(),
-            const SizedBox(height: AppSpacing.sm),
-            _passwordField(),
-            AnimatedSize(
-              duration: AppMotion.of(context, AppMotion.normal),
-              curve: AppMotion.curve,
-              child: widget.controller.message == null
-                  ? const SizedBox(width: double.infinity)
-                  : Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.sm),
-                      child: InfoBanner(
-                        key: const Key('server-error'),
-                        text: widget.controller.message!,
-                        color: AppColors.danger,
-                        icon: Icons.error_outline_rounded,
-                      ),
+  Widget _form() => AutofillGroup(
+    child: Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('تسجيل الدخول', style: AppTypography.headline),
+          const Text(
+            'استخدم الحساب الذي أنشأته لك الإدارة.',
+            style: AppTypography.bodyMuted,
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          _emailField(),
+          const SizedBox(height: AppSpacing.md),
+          _passwordField(),
+          AnimatedSize(
+            duration: AppMotion.of(context, AppMotion.normal),
+            curve: AppMotion.curve,
+            child: widget.controller.message == null
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: InfoBanner(
+                      key: const Key('server-error'),
+                      text: widget.controller.message!,
+                      color: AppColors.danger,
+                      icon: Icons.error_outline_rounded,
                     ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            FilledButton(
-              onPressed: widget.controller.busy ? null : _submit,
-              child: widget.controller.busy
-                  ? const ButtonSpinner()
-                  : const Text('دخول'),
-            ),
-          ],
-        ),
+                  ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          FilledButton(
+            onPressed: widget.controller.busy ? null : _submit,
+            child: widget.controller.busy
+                ? const ButtonSpinner()
+                : const Text('دخول'),
+          ),
+        ],
       ),
     ),
   );
@@ -193,38 +203,27 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-/// Emblem, product name and authority on the dark background.
+/// Emblem, product name and authority on the blue background.
 class _Brand extends StatelessWidget {
   const _Brand();
 
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Container(
-        width: 64,
-        height: 64,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-        ),
-        child: const Icon(
-          Icons.account_balance_outlined,
-          color: AppColors.accent,
-          size: 32,
-        ),
-      ),
-      const SizedBox(height: AppSpacing.md),
+      const AppEmblem(),
+      const SizedBox(height: AppSpacing.lg),
       Text(
         'منظومة التفتيش الضريبي',
-        textAlign: TextAlign.center,
-        style: AppTypography.headline.copyWith(color: Colors.white),
+        style: AppTypography.headline.copyWith(
+          color: Colors.white,
+          fontSize: 28,
+        ),
       ),
       const SizedBox(height: AppSpacing.xxs),
       Text(
         'مصلحة الضرائب · تطبيق المفتش الميداني',
-        textAlign: TextAlign.center,
         style: AppTypography.body.copyWith(color: AppColors.onDarkMuted),
       ),
     ],

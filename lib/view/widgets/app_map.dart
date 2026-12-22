@@ -18,11 +18,14 @@ Marker mapPin(
   VoidCallback? onTap,
 }) => Marker(
   point: point,
-  width: 40,
-  height: 40,
+  // 48 to tap, 40 to see.
+  width: 48,
+  height: 48,
   child: GestureDetector(
+    behavior: HitTestBehavior.opaque,
     onTap: onTap,
     child: Container(
+      margin: const EdgeInsets.all(AppSpacing.xxs),
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
@@ -121,8 +124,8 @@ class _AppMapState extends State<AppMap> {
           child: SingleChildScrollView(
             child: MessageView(
               icon: Icons.map_outlined,
-              title: 'الخريطة غير مهيأة',
-              text: 'شغّل التطبيق مع MAPBOX_ACCESS_TOKEN (راجع README).',
+              title: 'الخريطة غير متاحة',
+              text: 'لم تُفعّل خدمة الخرائط في هذه النسخة. أبلغ الإدارة.',
               color: AppColors.warning,
               compact: true,
             ),

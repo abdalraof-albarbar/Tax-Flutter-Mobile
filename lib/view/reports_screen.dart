@@ -23,6 +23,7 @@ class ReportsScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(standalone ? initialStatus ?? 'المحاضر' : 'المحاضر'),
+      shape: const Border(),
     ),
     body: ListenableBuilder(
       listenable: session.visits,

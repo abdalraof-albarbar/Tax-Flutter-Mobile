@@ -239,7 +239,7 @@ class InfoBanner extends StatelessWidget {
       AppSpacing.sm,
     ),
     decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.07),
+      color: AppColors.tintOnWhite(color),
       borderRadius: AppRadius.card,
       border: Border.all(color: color.withValues(alpha: 0.22)),
     ),
@@ -266,7 +266,7 @@ class InfoBanner extends StatelessWidget {
                   text,
                   style: AppTypography.body.copyWith(
                     color: title == null ? color : AppColors.text,
-                    fontSize: 13,
+                    fontSize: 14,
                   ),
                 ),
               ],

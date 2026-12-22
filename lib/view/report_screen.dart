@@ -10,6 +10,7 @@ import 'theme.dart';
 import 'violations_sheet.dart';
 import 'widgets/app_map.dart';
 import 'widgets/common.dart';
+import 'widgets/info_list.dart';
 import 'widgets/layout.dart';
 import 'widgets/state_views.dart';
 import 'widgets/status_badge.dart';
@@ -123,12 +124,12 @@ class _ReportScreenState extends State<ReportScreen> {
     ];
     if (!wide) {
       return ListView(
-        padding: pagePadding(context, top: AppSpacing.xs),
+        padding: pagePadding(context),
         children: [...first, ...second],
       );
     }
     return ListView(
-      padding: pagePadding(context, top: AppSpacing.xs, maxWidth: 1100),
+      padding: pagePadding(context, maxWidth: 1100),
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -173,39 +174,49 @@ class _ReportScreenState extends State<ReportScreen> {
     ],
   ];
 
-  Widget _document(Report report) => AppCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget _document(Report report) => InfoList(header: _letterhead(report), [
+    InfoRow('المحل', c.visit.title),
+    InfoRow('الرقم الضريبي', c.visit.taxNumber, ltr: true),
+    InfoRow('وقت المعاينة', formatDateTime(report.time), ltr: true),
+    InfoRow('حالة الزيارة', c.visit.status),
+    InfoRow('المفتش', widget.session.user.name),
+    InfoRow('رمز المحضر', report.qrCode, ltr: true),
+  ]);
+
+  /// The authority and the report status on a blue band.
+  Widget _letterhead(Report report) => Container(
+    color: AppColors.primary,
+    padding: const EdgeInsets.all(AppSpacing.md),
+    child: Row(
       children: [
-        Row(
-          children: [
-            const IconTile(icon: Icons.account_balance_outlined, size: 44),
-            const SizedBox(width: AppSpacing.sm),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('مصلحة الضرائب', style: AppTypography.titleSmall),
-                  Text('محضر تفتيش ميداني', style: AppTypography.caption),
-                ],
+        const AppEmblem(size: 48),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'محضر تفتيش ميداني',
+                style: AppTypography.titleMedium.copyWith(color: Colors.white),
               ),
-            ),
-            StatusBadge(report.status),
-          ],
+              Text(
+                'مصلحة الضرائب',
+                style: AppTypography.body.copyWith(
+                  color: AppColors.onDarkMuted,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              // White under the badge, so its colors read as on a card.
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: StatusBadge(report.status),
+              ),
+            ],
+          ),
         ),
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
-          child: Divider(),
-        ),
-        FieldGrid([
-          Field('رقم المحضر', '${report.id}'),
-          Field('وقت المعاينة', formatDateTime(report.time)),
-          Field('المحل', c.visit.title, wide: true),
-          Field('الرقم الضريبي', c.visit.taxNumber, ltr: true),
-          Field('حالة الزيارة', c.visit.status),
-          Field('المفتش', widget.session.user.name, wide: true),
-          Field('رمز المحضر', report.qrCode, ltr: true, wide: true),
-        ]),
       ],
     ),
   );
@@ -265,7 +276,7 @@ class _ReportScreenState extends State<ReportScreen> {
           ? const Text(
               'أكمل رفع المرفقات أو أزل الفاشلة قبل إنهاء الزيارة.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.warning, fontSize: 12.5),
+              style: TextStyle(color: AppColors.warning, fontSize: 13),
             )
           : null,
       child: FilledButton.icon(

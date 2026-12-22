@@ -72,7 +72,7 @@ class _StartInspectionScreenState extends State<StartInspectionScreen> {
       return Scaffold(
         appBar: AppBar(title: const Text('بدء المعاينة')),
         body: ListView(
-          padding: pagePadding(context, top: AppSpacing.xs),
+          padding: pagePadding(context),
           children: [
             Text(c.visit.title, style: AppTypography.titleLarge),
             const Text(

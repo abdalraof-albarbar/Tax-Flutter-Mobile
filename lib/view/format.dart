@@ -20,6 +20,27 @@ String formatDay(DateTime date, {DateTime? now}) {
   };
 }
 
+const _months = [
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
+];
+
+/// The name of the month, or "12/2025" for a date in another year.
+String formatMonth(DateTime date, {DateTime? now}) =>
+    date.year == (now ?? DateTime.now()).year
+    ? _months[date.month - 1]
+    : '${date.month}/${date.year}';
+
 /// 14:05
 String formatTime(DateTime time) => '${_two(time.hour)}:${_two(time.minute)}';
 

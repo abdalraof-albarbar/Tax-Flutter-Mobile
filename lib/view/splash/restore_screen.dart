@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../theme.dart';
+import '../widgets/common.dart';
 
 /// Shown while the saved session is checked, or when the app is not
 /// configured / the check failed.
@@ -22,7 +23,7 @@ class RestoreScreen extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: AppColors.secondary,
+        backgroundColor: AppColors.primary,
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -32,22 +33,7 @@ class RestoreScreen extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.12),
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.account_balance_outlined,
-                        color: AppColors.accent,
-                        size: 36,
-                      ),
-                    ),
+                    const AppEmblem(size: 72),
                     const SizedBox(height: AppSpacing.lg),
                     Text(
                       'منظومة التفتيش الضريبي',
@@ -83,8 +69,8 @@ class RestoreScreen extends StatelessWidget {
                         width: double.infinity,
                         child: FilledButton.icon(
                           style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.accent,
-                            foregroundColor: AppColors.secondary,
+                            backgroundColor: AppColors.surface,
+                            foregroundColor: AppColors.primary,
                           ),
                           onPressed: controller.restore,
                           icon: const Icon(Icons.refresh_rounded),
