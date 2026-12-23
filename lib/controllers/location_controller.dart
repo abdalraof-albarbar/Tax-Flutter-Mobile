@@ -3,13 +3,10 @@ import 'package:flutter/foundation.dart';
 import '../services/location_service.dart';
 import 'safe_notifier.dart';
 
-/// GPS state for the home card, the profile and the start-inspection screen.
+/// GPS state for the home card, the profile, the map and the visit route.
 class LocationController extends SafeNotifier {
   LocationController(this.service);
   final LocationService service;
-
-  /// Readings older than this are taken again before a report is created.
-  static const maxFixAge = Duration(seconds: 120);
 
   LocationReadiness? readiness;
   GpsFix? fix;
@@ -27,21 +24,6 @@ class LocationController extends SafeNotifier {
     LocationReadiness.deniedForever =>
       'إذن الموقع مرفوض. فعّله من إعدادات التطبيق',
   };
-
-  /// Why this reading cannot be used for a report, or null when it can.
-  String? problemWith(GpsFix fix) {
-    if (fix.isMocked) {
-      return 'تم اكتشاف تطبيق موقع وهمي. أوقفه ثم أعد تحديد الموقع.';
-    }
-    if (fix.accuracy > LocationService.maxAccuracyMeters) {
-      return 'دقة الموقع ضعيفة (${fix.accuracy.round()} م). '
-          'انتقل لمكان مفتوح ثم حدّث الموقع.';
-    }
-    if (DateTime.now().difference(fix.time) > maxFixAge) {
-      return 'قراءة الموقع قديمة. حدّث الموقع.';
-    }
-    return null;
-  }
 
   Future<void> check({bool askPermission = false}) async {
     checking = true;

@@ -2,10 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../controllers/session.dart';
 import '../controllers/visit_controller.dart';
+import '../models/visit.dart';
 import 'format.dart';
 import 'report_screen.dart';
-import 'start_inspection_screen.dart';
 import 'theme.dart';
+import 'visit_route_screen.dart';
 import 'widgets/common.dart';
 import 'widgets/info_list.dart';
 import 'widgets/layout.dart';
@@ -45,16 +46,21 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
     super.dispose();
   }
 
-  Future<void> _startInspection() async {
-    final created = await Navigator.of(context).push<bool>(
+  /// Shows the way to the business. The visit is started from that screen.
+  Future<void> _goToBusiness() async {
+    final started = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => StartInspectionScreen(
+        builder: (_) => VisitRouteScreen(
           controller: c,
-          location: widget.session.location,
+          route: widget.session.routeController(c.visit),
         ),
       ),
     );
-    if (created == true && mounted) _openReport();
+    if (started == true && mounted) await _createReport();
+  }
+
+  Future<void> _createReport() async {
+    if (await c.createReport() && mounted) _openReport();
   }
 
   void _openReport() => Navigator.of(context).push(
@@ -122,7 +128,11 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
         icon: Icons.event_outlined,
         ltr: true,
       ),
-      InfoRow('حالة الزيارة', v.status, icon: Icons.flag_outlined),
+      InfoRow(
+        'حالة الزيارة',
+        visitStage(v.status).label,
+        icon: Icons.flag_outlined,
+      ),
       if (business != null && business.status.isNotEmpty)
         InfoRow('حالة المحل', business.status, icon: Icons.storefront_outlined),
     ]);
@@ -131,13 +141,15 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
   Widget _reportBlock() {
     final report = c.report;
     if (report == null) {
-      if (c.visit.isCompleted) return const SizedBox.shrink();
+      if (c.visit.status != VisitStatus.assigned) {
+        return const SizedBox.shrink();
+      }
       return const InfoBanner(
-        title: 'قبل بدء المعاينة',
+        title: 'قبل بدء الزيارة',
         text:
-            'يُسجَّل موقعك الحالي (GPS) ووقت البدء مع المحضر. '
-            'تأكد أنك في موقع المحل.',
-        icon: Icons.my_location_rounded,
+            'اذهب إلى المحل على الخريطة. يظهر زر البدء عندما تقترب منه، '
+            'ويُسجَّل موقعك ووقت البدء.',
+        icon: Icons.directions_rounded,
       );
     }
     return Column(
@@ -165,7 +177,7 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
                   ],
                 ),
               ),
-              StatusBadge(report.status),
+              StatusBadge(c.visit.status),
               const Icon(
                 Icons.chevron_right_rounded, // Mirrored in RTL: "forward".
                 color: AppColors.textMuted,
@@ -177,28 +189,45 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
     );
   }
 
+  /// The one next step of the visit, or nothing when there is no step.
   Widget? _actions() {
-    final hasReport = c.visit.hasReport;
-    if (c.visit.isCompleted && !hasReport) return null;
-    if (!hasReport) {
-      return BottomActionBar(
-        child: FilledButton.icon(
-          onPressed: c.busy || c.loading ? null : _startInspection,
-          icon: const Icon(Icons.play_arrow_rounded),
-          label: const Text('بدء المعاينة'),
-        ),
+    final visit = c.visit;
+    final waiting = c.busy || c.loading;
+    if (visit.hasReport) {
+      return _action(
+        label: visit.isStarted ? 'متابعة المحضر' : 'عرض المحضر',
+        icon: visit.isStarted
+            ? Icons.edit_document
+            : Icons.description_outlined,
+        onPressed: _openReport,
       );
     }
-    return BottomActionBar(
-      child: FilledButton.icon(
-        onPressed: _openReport,
-        icon: Icon(
-          c.visit.isCompleted
-              ? Icons.description_outlined
-              : Icons.edit_document,
-        ),
-        label: Text(c.visit.isCompleted ? 'عرض المحضر' : 'متابعة المحضر'),
-      ),
-    );
+    if (visit.isStarted) {
+      return _action(
+        label: 'إنشاء المحضر',
+        icon: Icons.note_add_outlined,
+        onPressed: waiting ? null : _createReport,
+      );
+    }
+    if (visit.status == VisitStatus.assigned) {
+      return _action(
+        label: 'الذهاب إلى المحل',
+        icon: Icons.directions_rounded,
+        onPressed: waiting ? null : _goToBusiness,
+      );
+    }
+    return null;
   }
+
+  Widget _action({
+    required String label,
+    required IconData icon,
+    required VoidCallback? onPressed,
+  }) => BottomActionBar(
+    child: FilledButton.icon(
+      onPressed: onPressed,
+      icon: c.busy ? const ButtonSpinner() : Icon(icon),
+      label: Text(label),
+    ),
+  );
 }

@@ -53,6 +53,13 @@ String formatDistance(double meters) => meters >= 1000
     ? '${(meters / 1000).toStringAsFixed(1)} كم'
     : '${meters.round()} م';
 
+/// 8 د or 1 س 5 د
+String formatDuration(Duration duration) {
+  final minutes = (duration.inSeconds / 60).ceil();
+  if (minutes < 60) return '$minutes د';
+  return '${minutes ~/ 60} س ${minutes % 60} د';
+}
+
 /// The first letter of the name, for the avatar.
 String initialOf(String name) {
   final trimmed = name.trim();

@@ -1,11 +1,12 @@
 import '../models/user.dart';
 import '../models/visit.dart';
+import '../services/directions_service.dart';
 import '../services/location_service.dart';
 import '../services/report_service.dart';
 import '../services/visit_service.dart';
 import 'auth_controller.dart';
 import 'location_controller.dart';
-import 'map_controller.dart';
+import 'route_controller.dart';
 import 'visit_controller.dart';
 import 'visits_controller.dart';
 
@@ -43,8 +44,11 @@ class Session {
     onSessionExpired: auth.expireSession,
   );
 
-  MapPointsController mapController() =>
-      MapPointsController(reportService, onSessionExpired: auth.expireSession);
+  RouteController routeController(Visit visit) => RouteController(
+    business: visit.business?.location,
+    location: location,
+    directions: DirectionsService(),
+  );
 
   void dispose() {
     visits.dispose();

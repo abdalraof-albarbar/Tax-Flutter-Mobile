@@ -2,13 +2,9 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../services/mapbox_config.dart';
 import '../theme.dart';
 import 'state_views.dart';
-
-/// Public Mapbox token (pk.*), given at build time:
-///   --dart-define=MAPBOX_ACCESS_TOKEN=pk...
-/// It is never written in the code: the repository is public.
-const mapboxToken = String.fromEnvironment('MAPBOX_ACCESS_TOKEN');
 
 /// A round pin on the map.
 Marker mapPin(
@@ -94,7 +90,7 @@ class PointMap extends StatelessWidget {
   );
 }
 
-/// Mapbox streets map with markers and circles.
+/// Mapbox streets map with markers, circles and lines.
 class AppMap extends StatefulWidget {
   const AppMap({
     super.key,
@@ -102,11 +98,17 @@ class AppMap extends StatefulWidget {
     this.zoom = 16,
     this.markers = const [],
     this.circles = const [],
+    this.lines = const [],
+    this.fit = const [],
   });
   final LatLng center;
   final double zoom;
   final List<Marker> markers;
   final List<CircleMarker> circles;
+  final List<Polyline> lines;
+
+  /// Points the map must show when it opens, instead of [center] and [zoom].
+  final List<LatLng> fit;
 
   @override
   State<AppMap> createState() => _AppMapState();
@@ -139,10 +141,18 @@ class _AppMapState extends State<AppMap> {
           options: MapOptions(
             initialCenter: widget.center,
             initialZoom: widget.zoom,
+            initialCameraFit: widget.fit.isEmpty
+                ? null
+                : CameraFit.coordinates(
+                    coordinates: widget.fit,
+                    padding: const EdgeInsets.all(AppSpacing.xxl),
+                    maxZoom: 17,
+                  ),
           ),
           children: [
             TileLayer(
-              urlTemplate: 'https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/512/{z}/{x}/{y}@2x?access_token={accessToken}',
+              urlTemplate:
+                  'https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/512/{z}/{x}/{y}@2x?access_token={accessToken}',
               additionalOptions: const {'accessToken': mapboxToken},
               tileDimension: 512,
               zoomOffset: -1,
@@ -154,6 +164,7 @@ class _AppMapState extends State<AppMap> {
               },
             ),
             CircleLayer(circles: widget.circles),
+            if (widget.lines.isNotEmpty) PolylineLayer(polylines: widget.lines),
             MarkerLayer(markers: widget.markers),
             // Mapbox requires this credit on every map.
             SimpleAttributionLayer.singleLink(text: '© Mapbox © OpenStreetMap'),

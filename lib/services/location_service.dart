@@ -1,4 +1,5 @@
 import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 
 enum LocationReadiness { ready, serviceOff, denied, deniedForever }
 
@@ -20,14 +21,34 @@ class GpsFix {
 
   /// Android reports a fake-GPS app. It cannot detect every kind of spoofing.
   final bool isMocked;
-}
 
-/// Device GPS only. The app reads the location when the inspector starts an
-/// inspection; it does not track the inspector in the background.
-class LocationService {
-  /// Readings less accurate than this are not accepted for a report.
+  /// Readings less accurate than this cannot start a visit.
   static const maxAccuracyMeters = 50.0;
 
+  /// Readings older than this cannot start a visit.
+  static const maxAge = Duration(minutes: 2);
+
+  LatLng get point => LatLng(latitude, longitude);
+
+  /// Why this reading cannot start a visit, or null when it can.
+  String? get problem {
+    if (isMocked) {
+      return 'تم اكتشاف تطبيق موقع وهمي. أوقفه ثم حدّث الموقع.';
+    }
+    if (accuracy > maxAccuracyMeters) {
+      return 'دقة الموقع ضعيفة (${accuracy.round()} م). '
+          'انتقل لمكان مفتوح ثم حدّث الموقع.';
+    }
+    if (DateTime.now().difference(time) > maxAge) {
+      return 'قراءة الموقع قديمة. حدّث الموقع.';
+    }
+    return null;
+  }
+}
+
+/// Device GPS only. The app reads the location on the map and on the way to a
+/// business; it does not track the inspector in the background.
+class LocationService {
   Future<LocationReadiness> readiness({bool askPermission = false}) async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       return LocationReadiness.serviceOff;
@@ -51,14 +72,21 @@ class LocationService {
         timeLimit: Duration(seconds: 30),
       ),
     );
-    return GpsFix(
-      latitude: position.latitude,
-      longitude: position.longitude,
-      accuracy: position.accuracy,
-      time: position.timestamp.toLocal(),
-      isMocked: position.isMocked,
-    );
+    return _fix(position);
   }
+
+  /// New readings while someone listens. Cancel the subscription to stop GPS.
+  Stream<GpsFix> positions() => Geolocator.getPositionStream(
+    locationSettings: const LocationSettings(accuracy: LocationAccuracy.best),
+  ).map(_fix);
+
+  GpsFix _fix(Position position) => GpsFix(
+    latitude: position.latitude,
+    longitude: position.longitude,
+    accuracy: position.accuracy,
+    time: position.timestamp.toLocal(),
+    isMocked: position.isMocked,
+  );
 
   /// Opens the phone settings page that fixes [readiness].
   Future<void> openSettings(LocationReadiness readiness) async {
