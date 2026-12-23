@@ -53,6 +53,9 @@ class DirectionsService {
     }
   }
 
+  /// Closes the connections to Mapbox.
+  void close() => _client.close();
+
   VisitRoute _firstRoute(http.Response response) {
     try {
       final data = jsonDecode(utf8.decode(response.bodyBytes));

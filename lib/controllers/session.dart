@@ -37,6 +37,9 @@ class Session {
   final VisitsController visits;
   final LocationController location;
 
+  /// One for all route screens, so they share its connection.
+  final directions = DirectionsService();
+
   VisitController visitController(Visit visit) => VisitController(
     visit: visit,
     visits: visitService,
@@ -47,11 +50,12 @@ class Session {
   RouteController routeController(Visit visit) => RouteController(
     business: visit.business?.location,
     location: location,
-    directions: DirectionsService(),
+    directions: directions,
   );
 
   void dispose() {
     visits.dispose();
     location.dispose();
+    directions.close();
   }
 }

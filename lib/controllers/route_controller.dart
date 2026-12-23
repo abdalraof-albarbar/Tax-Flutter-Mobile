@@ -41,7 +41,9 @@ class RouteController extends SafeNotifier {
   String? routeError;
 
   StreamSubscription<GpsFix>? _positions;
-  bool _closed = false;
+
+  /// Changes on every start and stop, so an older [watch] knows it is over.
+  int _watchNumber = 0;
 
   /// The straight distance to the business, not the length of the road.
   double? get metersLeft {
@@ -63,13 +65,14 @@ class RouteController extends SafeNotifier {
 
   /// Starts reading the position, or starts again after a problem.
   Future<void> watch({bool askPermission = true}) async {
-    await _positions?.cancel();
-    _positions = null;
+    stop();
+    final myNumber = _watchNumber;
     locationError = null;
     notifyListeners();
 
     await location.check(askPermission: askPermission);
-    if (_closed) return;
+    // Stopped, or started again, while the phone was answering.
+    if (myNumber != _watchNumber) return;
     if (!location.isReady) {
       locationError = location.error ?? location.readinessText;
       notifyListeners();
@@ -81,10 +84,28 @@ class RouteController extends SafeNotifier {
     );
   }
 
+  /// Stops the GPS. The last position is dropped, because the inspector can
+  /// move while nothing is read.
+  void stop() {
+    _watchNumber++;
+    _positions?.cancel();
+    _positions = null;
+    fix = null;
+  }
+
+  /// The app is on the screen again, maybe after the phone settings.
+  Future<void> resume() async {
+    final isWatching = _positions != null;
+    if (isWatching && locationError == null) return;
+    await watch(askPermission: false);
+  }
+
   Future<void> loadRoute() async {
-    final from = fix?.point;
+    // A weak or fake position would draw a wrong way.
+    if (fix == null || fix!.problem != null) return;
+    final from = fix!.point;
     final to = business;
-    if (from == null || to == null || loadingRoute) return;
+    if (to == null || loadingRoute) return;
     loadingRoute = true;
     routeError = null;
     routeStart = from;
@@ -93,6 +114,10 @@ class RouteController extends SafeNotifier {
       route = await directions.route(from, to);
     } on ApiException catch (error) {
       routeError = error.message;
+    } catch (error) {
+      // Only the type: the text of a network error can hold the token.
+      debugPrint('Loading the way failed: ${error.runtimeType}');
+      routeError = 'تعذر تحميل الطريق. تأكد من الاتصال.';
     }
     loadingRoute = false;
     notifyListeners();
@@ -107,6 +132,8 @@ class RouteController extends SafeNotifier {
 
   void _onLocationError(Object error) {
     debugPrint('Reading positions failed: $error');
+    // The old position must not start a visit.
+    fix = null;
     locationError = 'توقفت قراءة الموقع. تأكد من تفعيل GPS.';
     notifyListeners();
   }
@@ -123,8 +150,7 @@ class RouteController extends SafeNotifier {
 
   @override
   void dispose() {
-    _closed = true;
-    _positions?.cancel();
+    stop();
     super.dispose();
   }
 }

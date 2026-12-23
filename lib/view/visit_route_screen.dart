@@ -35,12 +35,8 @@ class _VisitRouteScreenState extends State<VisitRouteScreen> {
   @override
   void initState() {
     super.initState();
-    // Coming back from the phone settings: GPS may be on now.
-    _lifecycle = AppLifecycleListener(
-      onResume: () {
-        if (r.locationError != null) r.watch(askPermission: false);
-      },
-    );
+    // No GPS while the app is in the background.
+    _lifecycle = AppLifecycleListener(onPause: r.stop, onResume: r.resume);
     // After the first frame: the location check notifies other screens, which
     // must not happen while widgets are building.
     WidgetsBinding.instance.addPostFrameCallback((_) => r.watch());
