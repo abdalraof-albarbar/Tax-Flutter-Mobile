@@ -58,8 +58,8 @@ class HomeScreen extends StatelessWidget {
         _next(context),
         LinkRow(
           icon: Icons.map_outlined,
-          title: 'خريطة المحاضر',
-          subtitle: 'مواقع المعاينات',
+          title: 'خريطة المحلات',
+          subtitle: 'مواقع محلات زياراتك',
           onTap: () => _push(context, MapScreen(session: session)),
         ),
       ],

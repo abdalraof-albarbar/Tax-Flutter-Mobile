@@ -63,9 +63,10 @@ class PointMap extends StatelessWidget {
               markers: [mapPin(point, color: AppColors.primary)],
             ),
           ),
+          // On top: the map credit must stay visible at the bottom.
           PositionedDirectional(
             start: AppSpacing.sm,
-            bottom: AppSpacing.sm,
+            top: AppSpacing.sm,
             child: Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.sm,
