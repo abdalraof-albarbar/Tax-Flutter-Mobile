@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -108,7 +109,7 @@ class AppMap extends StatefulWidget {
   final List<CircleMarker> circles;
   final List<Polyline> lines;
 
-  /// Points the map must show when it opens, instead of [center] and [zoom].
+  /// Points the map must show. The map moves when they change.
   final List<LatLng> fit;
 
   @override
@@ -116,7 +117,36 @@ class AppMap extends StatefulWidget {
 }
 
 class _AppMapState extends State<AppMap> {
+  final _map = MapController();
   bool _tilesFailed = false;
+
+  @override
+  void didUpdateWidget(AppMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (listEquals(oldWidget.fit, widget.fit)) return;
+    // The map cannot move while widgets are building.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _showFit();
+    });
+  }
+
+  @override
+  void dispose() {
+    _map.dispose();
+    super.dispose();
+  }
+
+  void _showFit() {
+    // Without a token there is no map to move.
+    if (widget.fit.isEmpty || mapboxToken.isEmpty) return;
+    _map.fitCamera(
+      CameraFit.coordinates(
+        coordinates: widget.fit,
+        padding: const EdgeInsets.all(AppSpacing.xxl),
+        maxZoom: 17,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -139,16 +169,11 @@ class _AppMapState extends State<AppMap> {
     return Stack(
       children: [
         FlutterMap(
+          mapController: _map,
           options: MapOptions(
             initialCenter: widget.center,
             initialZoom: widget.zoom,
-            initialCameraFit: widget.fit.isEmpty
-                ? null
-                : CameraFit.coordinates(
-                    coordinates: widget.fit,
-                    padding: const EdgeInsets.all(AppSpacing.xxl),
-                    maxZoom: 17,
-                  ),
+            onMapReady: _showFit,
           ),
           children: [
             TileLayer(

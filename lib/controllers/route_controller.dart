@@ -33,12 +33,14 @@ class RouteController extends SafeNotifier {
 
   GpsFix? fix;
   String? locationError;
+
+  /// Where the inspector was when the way was asked.
+  LatLng? routeStart;
   VisitRoute? route;
   bool loadingRoute = false;
   String? routeError;
 
   StreamSubscription<GpsFix>? _positions;
-  LatLng? _routeStart;
   bool _closed = false;
 
   /// The straight distance to the business, not the length of the road.
@@ -85,7 +87,7 @@ class RouteController extends SafeNotifier {
     if (from == null || to == null || loadingRoute) return;
     loadingRoute = true;
     routeError = null;
-    _routeStart = from;
+    routeStart = from;
     notifyListeners();
     try {
       route = await directions.route(from, to);
@@ -113,9 +115,9 @@ class RouteController extends SafeNotifier {
   /// inspector really left the old one. After an error the inspector retries.
   bool _needsRoute(LatLng me) {
     if (business == null || isNear || routeError != null) return false;
-    if (_routeStart == null) return true;
+    if (routeStart == null) return true;
     if (route == null) return false;
-    final hasMoved = metersBetween(me, _routeStart!) > offRouteMeters;
+    final hasMoved = metersBetween(me, routeStart!) > offRouteMeters;
     return hasMoved && metersToPath(me, route!.points) > offRouteMeters;
   }
 

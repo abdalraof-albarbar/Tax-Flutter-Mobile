@@ -102,12 +102,14 @@ class _VisitRouteScreenState extends State<VisitRouteScreen> {
       );
     }
     return AppMap(
-      // The map opens again when the first position and the first way arrive.
-      key: ValueKey((me == null, r.route == null)),
       center: center,
-      fit: me != null && business != null && !r.isNear
-          ? [me, business, ...?r.route?.points]
-          : const [],
+      fit: [
+        if (business != null && r.routeStart != null) ...[
+          r.routeStart!,
+          business,
+          ...?r.route?.points,
+        ],
+      ],
       lines: [if (r.route != null) _line(r.route!.points)],
       circles: [
         if (business != null)
