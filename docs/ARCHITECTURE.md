@@ -27,14 +27,17 @@ flowchart LR
 | `services/api_client.dart` | يبعث الطلب ويقرا JSON ويحوّل الأخطاء لرسائل |
 | `services/auth_service.dart` | `login` و`me` و`logout` |
 | `services/token_storage.dart` | حفظ التوكن مشفّر على الجهاز |
-| `services/visit_service.dart` | زيارات المفتش: القائمة (كل الصفحات)، زيارة وحدة، تغيير الحالة |
-| `services/report_service.dart` | المحضر: قراءة، إنشاء، المخالفات، رفع وتحميل الصور والمستندات |
-| `services/location_service.dart` | GPS الهاتف: الإذن، الخدمة، قراءة موقع جديد |
+| `services/visit_service.dart` | زيارات المفتش: القائمة (كل الصفحات)، زيارة وحدة، بدء الزيارة |
+| `services/report_service.dart` | المحضر: قراءة، إنشاء، رفع وتحميل الصور والمستندات |
+| `services/directions_service.dart` | الطريق للمحل من Mapbox Directions API |
+| `services/location_service.dart` | GPS الهاتف: الإذن، الخدمة، قراءة موقع أو متابعته، وشروط قبول القراءة (`GpsFix.problem`) |
 | `controllers/auth_controller.dart` | حالة الدخول: يستعيد، يدخل، يخرج، وينهي الجلسة عند 401 |
 | `controllers/session.dart` | اللي تشاركه الشاشات بعد الدخول (الخدمات والـ controllers) |
 | `controllers/visits_controller.dart` | قائمة الزيارات وأرقام الرئيسية |
-| `controllers/visit_controller.dart` | زيارة وحدة ومحضرها: بدء المعاينة، المخالفات، المرفقات، إنهاء الزيارة |
-| `controllers/location_controller.dart` | جاهزية الموقع وشروط قبول القراءة (الدقة، العمر، الموقع الوهمي) |
+| `controllers/visit_controller.dart` | زيارة وحدة ومحضرها: البدء، إنشاء المحضر، المرفقات |
+| `controllers/route_controller.dart` | الطريق للمحل: موقع المفتش، المسافة، ومتى يظهر زر البدء |
+| `controllers/location_controller.dart` | جاهزية الموقع (الإذن وخدمة GPS) |
+| `models/geo.dart` | حساب المسافة بين نقطتين، وبين نقطة وخط الطريق |
 | `view/app.dart` | يختار الشاشة حسب الحالة |
 | `view/main_shell.dart` | الشريط السفلي: الرئيسية، المهام، المحاضر، حسابي |
 | `view/theme.dart` | نظام التصميم: يصدّر الملفات الثلاثة التالية |
@@ -45,16 +48,22 @@ flowchart LR
 | `view/widgets/layout.dart` | عرض المحتوى على الأجهزة اللوحية، شريط الإجراء السفلي، انتقال ناعم بين الحالات |
 | `view/widgets/visit_hero.dart` | البطاقة الزرقاء للزيارة أعلى تفاصيل المهمة |
 | `view/widgets/info_list.dart` | صفوف "الاسم والقيمة" في الحساب والتفاصيل والمحضر |
-| `view/widgets/workflow_steps.dart` | خطوات الزيارة: بدء المعاينة ← تعبئة المحضر ← إنهاء الزيارة |
+| `view/widgets/workflow_steps.dart` | خطوات الزيارة: بدء الزيارة ← تعبئة المحضر ← المراجعة |
 
 ## سير العمل (كل خطوة route موجود في `routes/flutter.php`)
 
 ```mermaid
 flowchart TD
   A[المهام: GET /visits] --> B[تفاصيل: GET /visits/id]
-  B -->|بدء المعاينة: GPS| C[POST /visits/id/report]
-  C --> D[المخالفات: PUT .../report/violations]
+  B -->|الذهاب إلى المحل| R[الخريطة: طريق Mapbox وموقع المفتش]
+  R -->|50 م أو أقل: ابدأ الزيارة| S[POST /visits/id/start]
+  S --> C[POST /visits/id/report]
   C --> E[صور ومستندات: POST .../report/photos و documents]
-  D --> F[إنهاء الزيارة: PATCH /visits/id status=مكتملة]
-  E --> F
 ```
+
+## الطريق إلى المحل
+- `RouteController` يتابع الـ GPS والشاشة مفتوحة بس. لما تتسكر يوقف.
+- المسافة لزر البدء **مباشرة** (نقطة لنقطة)، مش طول الشارع: المفتش ممكن يكون قدام المحل والطريق بالسيارة 300 م.
+- الطريق ينطلب من Mapbox مرة وحدة، ويتعاود بس لو المفتش بعد عن الخط أكثر من 60 م، لأن الطلبات محسوبة. بعد أي خطأ المفتش يضغط "إعادة".
+- `latitude` و`longitude` متاع المحل يتقروا من `business` في رد الزيارة. السيرفر مازال ما يبعثهمش؛ لين يبعثهم الشاشة تقول "موقع هذا المحل غير مسجل" وتسمح بالبدء بدون فحص المسافة.
+- فحص التطبيق راحة للمفتش بس. الفحص الحقيقي لازم يكون في السيرفر داخل `start`.

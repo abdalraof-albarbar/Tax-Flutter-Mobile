@@ -58,8 +58,8 @@ class HomeScreen extends StatelessWidget {
         _next(context),
         LinkRow(
           icon: Icons.map_outlined,
-          title: 'خريطة المحاضر',
-          subtitle: 'مواقع المعاينات',
+          title: 'خريطة المحلات',
+          subtitle: 'مواقع محلات زياراتك',
           onTap: () => _push(context, MapScreen(session: session)),
         ),
       ],
@@ -119,7 +119,7 @@ class HomeScreen extends StatelessWidget {
               ? const SizedBox(width: double.infinity)
               : _Spaced(
                   InfoBanner(
-                    title: 'الموقع مطلوب لبدء المعاينة',
+                    title: 'الموقع مطلوب لبدء الزيارة',
                     text: loc.readinessText,
                     color: AppColors.warning,
                     icon: Icons.location_off_outlined,
@@ -196,7 +196,7 @@ class HomeScreen extends StatelessWidget {
                       ? Icons.edit_document
                       : Icons.play_arrow_rounded,
                 ),
-                label: Text(next.hasReport ? 'متابعة المحضر' : 'بدء المعاينة'),
+                label: Text(next.hasReport ? 'متابعة المحضر' : 'بدء الزيارة'),
               ),
             ),
     );
@@ -221,8 +221,7 @@ class HomeScreen extends StatelessWidget {
           context,
           ReportsScreen(
             session: session,
-            initialStatus: ReportStatus.pendingReview,
-            standalone: true,
+            initialStatus: VisitStatus.reviewRequested,
           ),
         ),
       ),

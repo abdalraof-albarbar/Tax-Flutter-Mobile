@@ -1,14 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../services/mapbox_config.dart';
 import '../theme.dart';
 import 'state_views.dart';
-
-/// Public Mapbox token (pk.*), given at build time:
-///   --dart-define=MAPBOX_ACCESS_TOKEN=pk...
-/// It is never written in the code: the repository is public.
-const mapboxToken = String.fromEnvironment('MAPBOX_ACCESS_TOKEN');
 
 /// A round pin on the map.
 Marker mapPin(
@@ -67,9 +64,10 @@ class PointMap extends StatelessWidget {
               markers: [mapPin(point, color: AppColors.primary)],
             ),
           ),
+          // On top: the map credit must stay visible at the bottom.
           PositionedDirectional(
             start: AppSpacing.sm,
-            bottom: AppSpacing.sm,
+            top: AppSpacing.sm,
             child: Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.sm,
@@ -94,7 +92,7 @@ class PointMap extends StatelessWidget {
   );
 }
 
-/// Mapbox streets map with markers and circles.
+/// Mapbox streets map with markers, circles and lines.
 class AppMap extends StatefulWidget {
   const AppMap({
     super.key,
@@ -102,18 +100,53 @@ class AppMap extends StatefulWidget {
     this.zoom = 16,
     this.markers = const [],
     this.circles = const [],
+    this.lines = const [],
+    this.fit = const [],
   });
   final LatLng center;
   final double zoom;
   final List<Marker> markers;
   final List<CircleMarker> circles;
+  final List<Polyline> lines;
+
+  /// Points the map must show. The map moves when they change.
+  final List<LatLng> fit;
 
   @override
   State<AppMap> createState() => _AppMapState();
 }
 
 class _AppMapState extends State<AppMap> {
+  final _map = MapController();
   bool _tilesFailed = false;
+
+  @override
+  void didUpdateWidget(AppMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (listEquals(oldWidget.fit, widget.fit)) return;
+    // The map cannot move while widgets are building.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _showFit();
+    });
+  }
+
+  @override
+  void dispose() {
+    _map.dispose();
+    super.dispose();
+  }
+
+  void _showFit() {
+    // Without a token there is no map to move.
+    if (widget.fit.isEmpty || mapboxToken.isEmpty) return;
+    _map.fitCamera(
+      CameraFit.coordinates(
+        coordinates: widget.fit,
+        padding: const EdgeInsets.all(AppSpacing.xxl),
+        maxZoom: 17,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -136,9 +169,11 @@ class _AppMapState extends State<AppMap> {
     return Stack(
       children: [
         FlutterMap(
+          mapController: _map,
           options: MapOptions(
             initialCenter: widget.center,
             initialZoom: widget.zoom,
+            onMapReady: _showFit,
           ),
           children: [
             TileLayer(
@@ -154,6 +189,7 @@ class _AppMapState extends State<AppMap> {
               },
             ),
             CircleLayer(circles: widget.circles),
+            if (widget.lines.isNotEmpty) PolylineLayer(polylines: widget.lines),
             MarkerLayer(markers: widget.markers),
             // Mapbox requires this credit on every map.
             SimpleAttributionLayer.singleLink(text: '© Mapbox © OpenStreetMap'),

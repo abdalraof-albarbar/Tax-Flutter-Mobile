@@ -1,4 +1,3 @@
-import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../controllers/session.dart';
@@ -7,7 +6,6 @@ import '../models/report.dart';
 import 'format.dart';
 import 'report_evidence.dart';
 import 'theme.dart';
-import 'violations_sheet.dart';
 import 'widgets/app_map.dart';
 import 'widgets/common.dart';
 import 'widgets/info_list.dart';
@@ -16,7 +14,7 @@ import 'widgets/state_views.dart';
 import 'widgets/status_badge.dart';
 
 /// The inspection report (المحضر) of one visit, laid out like an official
-/// document, with its location, violations and evidence.
+/// document, with its evidence.
 class ReportScreen extends StatefulWidget {
   const ReportScreen({
     super.key,
@@ -47,26 +45,6 @@ class _ReportScreenState extends State<ReportScreen> {
     super.dispose();
   }
 
-  Future<void> _complete() async {
-    final ok = await confirmAction(
-      context,
-      title: 'إنهاء الزيارة',
-      message:
-          'ستُعلَّم الزيارة كمكتملة، ولن تتمكن بعدها من تعديل المخالفات '
-          'أو إضافة مرفقات من التطبيق.',
-      confirmLabel: 'إنهاء الزيارة',
-      icon: Icons.task_alt_rounded,
-    );
-    if (!ok || !mounted) return;
-    if (await c.completeVisit() && mounted) {
-      showMessage(
-        context,
-        'تم إنهاء الزيارة. المحضر لدى المشرف للمراجعة.',
-        kind: MessageKind.success,
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: c,
@@ -83,7 +61,6 @@ class _ReportScreenState extends State<ReportScreen> {
             child: _body(report),
           ),
         ),
-        bottomNavigationBar: report != null && c.canEdit ? _bottom() : null,
       );
     },
   );
@@ -102,24 +79,19 @@ class _ReportScreenState extends State<ReportScreen> {
         ],
       );
     }
+    final place = c.visit.business?.location;
     final wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.tablet;
     final first = [
       _document(report),
-      ..._banners(report),
-      const SizedBox(height: AppSpacing.lg),
-      const SectionTitle('موقع المعاينة'),
-      PointMap(point: LatLng(report.latitude, report.longitude)),
+      ..._banners(),
+      if (place != null) ...[
+        const SizedBox(height: AppSpacing.lg),
+        const SectionTitle('موقع المحل'),
+        PointMap(point: place),
+      ],
     ];
     final second = [
       if (!wide) const SizedBox(height: AppSpacing.lg),
-      SectionTitle(
-        'المخالفات (${report.violations.length})',
-        action: c.canEdit && report.violations.isNotEmpty ? 'تعديل' : null,
-        actionIcon: Icons.edit_outlined,
-        onAction: () => showViolationsSheet(context, c),
-      ),
-      _violations(report),
-      const SizedBox(height: AppSpacing.lg),
       EvidenceSection(controller: c),
     ];
     if (!wide) {
@@ -153,13 +125,13 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
-  List<Widget> _banners(Report report) => [
+  List<Widget> _banners() => [
     if (!c.canEdit) ...[
       const SizedBox(height: AppSpacing.sm),
       InfoBanner(
-        text: c.visit.isCompleted
-            ? 'الزيارة مكتملة: المحضر للعرض فقط.'
-            : 'حالة المحضر "${report.status}": المحضر للعرض فقط.',
+        text:
+            'حالة الزيارة "${visitStage(c.visit.status).label}": '
+            'المحضر للعرض فقط.',
         icon: Icons.lock_outline_rounded,
         color: AppColors.textMuted,
       ),
@@ -174,17 +146,17 @@ class _ReportScreenState extends State<ReportScreen> {
     ],
   ];
 
-  Widget _document(Report report) => InfoList(header: _letterhead(report), [
+  Widget _document(Report report) => InfoList(header: _letterhead(), [
     InfoRow('المحل', c.visit.title),
     InfoRow('الرقم الضريبي', c.visit.taxNumber, ltr: true),
     InfoRow('وقت المعاينة', formatDateTime(report.time), ltr: true),
-    InfoRow('حالة الزيارة', c.visit.status),
+    InfoRow('حالة الزيارة', visitStage(c.visit.status).label),
     InfoRow('المفتش', widget.session.user.name),
     InfoRow('رمز المحضر', report.qrCode, ltr: true),
   ]);
 
-  /// The authority and the report status on a blue band.
-  Widget _letterhead(Report report) => Container(
+  /// The authority and the visit status on a blue band.
+  Widget _letterhead() => Container(
     color: AppColors.primary,
     padding: const EdgeInsets.all(AppSpacing.md),
     child: Row(
@@ -212,7 +184,7 @@ class _ReportScreenState extends State<ReportScreen> {
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
-                child: StatusBadge(report.status),
+                child: StatusBadge(c.visit.status),
               ),
             ],
           ),
@@ -220,72 +192,4 @@ class _ReportScreenState extends State<ReportScreen> {
       ],
     ),
   );
-
-  Widget _violations(Report report) {
-    if (report.violations.isEmpty) {
-      return AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'لم تُسجّل مخالفات في هذا المحضر.',
-              style: AppTypography.bodyMuted,
-            ),
-            if (c.canEdit) ...[
-              const SizedBox(height: AppSpacing.sm),
-              OutlinedButton.icon(
-                onPressed: () => showViolationsSheet(context, c),
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('إضافة مخالفات'),
-              ),
-            ],
-          ],
-        ),
-      );
-    }
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          for (final (i, v) in report.violations.indexed) ...[
-            if (i > 0) const Divider(indent: AppSpacing.md),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              child: Row(
-                children: [
-                  const IconTile(
-                    icon: Icons.gavel_rounded,
-                    color: AppColors.danger,
-                    size: 36,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(child: Text(v.name, style: AppTypography.body)),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _bottom() {
-    final pending = c.uploads.isNotEmpty;
-    return BottomActionBar(
-      note: pending
-          ? const Text(
-              'أكمل رفع المرفقات أو أزل الفاشلة قبل إنهاء الزيارة.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.warning, fontSize: 13),
-            )
-          : null,
-      child: FilledButton.icon(
-        onPressed: c.busy || pending ? null : _complete,
-        icon: c.busy
-            ? const ButtonSpinner()
-            : const Icon(Icons.task_alt_rounded),
-        label: const Text('إنهاء الزيارة'),
-      ),
-    );
-  }
 }

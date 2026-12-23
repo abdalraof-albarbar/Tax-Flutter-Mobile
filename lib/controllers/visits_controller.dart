@@ -17,33 +17,27 @@ class VisitsController extends SafeNotifier {
   bool loaded = false;
   String? error;
 
-  /// Scheduled visits that have no report yet: new work.
-  int get newCount => visits
-      .where((v) => v.status == VisitStatus.scheduled && !v.hasReport)
-      .length;
+  /// Visits the inspector has not started yet.
+  int get newCount =>
+      visits.where((v) => v.status == VisitStatus.assigned).length;
 
   int get underReviewCount =>
-      visits.where((v) => v.reportStatus == ReportStatus.pendingReview).length;
+      visits.where((v) => v.status == VisitStatus.reviewRequested).length;
 
   int get completedCount => visits.where((v) => v.isCompleted).length;
 
   List<Visit> get withReports => visits.where((v) => v.hasReport).toList();
 
-  /// The visit to work on next: one whose report is already open, otherwise
-  /// the earliest new visit. Null when nothing is left to do.
+  /// The visit to work on next: a started one, otherwise the earliest new
+  /// visit. Null when nothing is left to do.
   Visit? get nextVisit {
-    final open = visits.where((v) => v.status == VisitStatus.scheduled);
-    final started = open.where((v) => v.hasReport);
-    if (started.isNotEmpty) return started.first;
-    final fresh = open.toList()..sort((a, b) => a.date.compareTo(b.date));
+    for (final visit in visits) {
+      if (visit.isStarted) return visit;
+    }
+    final fresh = visits.where((v) => v.status == VisitStatus.assigned).toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
     return fresh.isEmpty ? null : fresh.first;
   }
-
-  /// Report status values that exist in the data (the supervisor may set any).
-  List<String> get reportStatuses => {
-    for (final v in visits)
-      if (v.reportStatus != null) v.reportStatus!,
-  }.toList();
 
   Future<void> load() async {
     if (loading) return;

@@ -1,56 +1,46 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../controllers/session.dart';
+import '../models/visit.dart';
 import 'navigation.dart';
 import 'widgets/filtered_visit_list.dart';
+import 'widgets/status_badge.dart';
 
-/// "المحاضر": the visits that have a report. The status chips come from the
-/// data, because the supervisor may give a report any status.
+/// "المحاضر": the visits that have a report, filtered by the visit status.
 class ReportsScreen extends StatelessWidget {
-  const ReportsScreen({
-    super.key,
-    required this.session,
-    this.initialStatus,
-    this.standalone = false,
-  });
+  const ReportsScreen({super.key, required this.session, this.initialStatus});
   final Session session;
+
+  /// A value of [VisitStatus] to filter by at first.
   final String? initialStatus;
 
-  /// Opened from the home grid (with a back button) instead of as a tab.
-  final bool standalone;
+  /// A report exists only after the visit was started.
+  static const statuses = [
+    VisitStatus.started,
+    VisitStatus.reviewRequested,
+    VisitStatus.notCorrect,
+    VisitStatus.submitted,
+    VisitStatus.cancelled,
+  ];
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(standalone ? initialStatus ?? 'المحاضر' : 'المحاضر'),
-      shape: const Border(),
-    ),
-    body: ListenableBuilder(
-      listenable: session.visits,
-      builder: (context, _) {
-        final statuses = session.visits.reportStatuses;
-        if (initialStatus != null && !statuses.contains(initialStatus)) {
-          statuses.add(initialStatus!);
-        }
-        final filters = [
-          VisitFilter('الكل', (_) => true),
-          for (final s in statuses) VisitFilter(s, (v) => v.reportStatus == s),
-        ];
-        final start = initialStatus == null
-            ? 0
-            : filters.indexWhere((f) => f.label == initialStatus);
-        return FilteredVisitList(
-          // A new key when the chips change, so the selection stays valid.
-          key: ValueKey(statuses.join('|')),
-          controller: session.visits,
-          source: () => session.visits.withReports,
-          filters: filters,
-          initialFilter: start < 0 ? 0 : start,
-          showReport: true,
-          emptyTitle: 'لا توجد محاضر في هذا التصنيف',
-          onOpen: (visit) => openReport(context, session, visit),
-        );
-      },
+    appBar: AppBar(title: const Text('المحاضر'), shape: const Border()),
+    body: FilteredVisitList(
+      controller: session.visits,
+      source: () => session.visits.withReports,
+      filters: [
+        VisitFilter('الكل', (_) => true),
+        for (final status in statuses)
+          VisitFilter(visitStage(status).label, (v) => v.status == status),
+      ],
+      // Index 0 is "الكل", and an unknown status (-1) lands there too.
+      initialFilter: initialStatus == null
+          ? 0
+          : statuses.indexOf(initialStatus!) + 1,
+      showReport: true,
+      emptyTitle: 'لا توجد محاضر في هذا التصنيف',
+      onOpen: (visit) => openReport(context, session, visit),
     ),
   );
 }

@@ -32,7 +32,9 @@ Future<void> openHome(WidgetTester tester) async {
         );
       }
       return utf8Response(
-        jsonEncode(page([visitJson(1), visitJson(2, status: 'مكتملة')], 1, 1)),
+        jsonEncode(
+          page([visitJson(1), visitJson(2, status: 'submitted')], 1, 1),
+        ),
         200,
       );
     }),

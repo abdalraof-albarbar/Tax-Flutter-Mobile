@@ -49,7 +49,7 @@ class VisitHero extends StatelessWidget {
   );
 
   Widget _stage() {
-    final label = visitStage(visit).label;
+    final label = visitStage(visit.status).label;
     return Semantics(
       label: 'الحالة: $label',
       excludeSemantics: true,

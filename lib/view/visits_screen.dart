@@ -22,17 +22,11 @@ class VisitsScreen extends StatelessWidget {
 
   static final filters = [
     VisitFilter('الكل', (_) => true),
-    VisitFilter(
-      'جديدة',
-      (v) => v.status == VisitStatus.scheduled && !v.hasReport,
-    ),
-    VisitFilter(
-      'قيد التنفيذ',
-      (v) => v.status == VisitStatus.scheduled && v.hasReport,
-    ),
+    VisitFilter('جديدة', (v) => v.status == VisitStatus.assigned),
+    VisitFilter('قيد التنفيذ', (v) => v.isStarted),
     VisitFilter(
       'بانتظار المراجعة',
-      (v) => v.reportStatus == ReportStatus.pendingReview,
+      (v) => v.status == VisitStatus.reviewRequested,
     ),
     VisitFilter('مكتملة', (v) => v.isCompleted),
   ];
