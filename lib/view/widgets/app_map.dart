@@ -151,8 +151,7 @@ class _AppMapState extends State<AppMap> {
           ),
           children: [
             TileLayer(
-              urlTemplate:
-                  'https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/512/{z}/{x}/{y}@2x?access_token={accessToken}',
+              urlTemplate: 'https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/512/{z}/{x}/{y}@2x?access_token={accessToken}',
               additionalOptions: const {'accessToken': mapboxToken},
               tileDimension: 512,
               zoomOffset: -1,

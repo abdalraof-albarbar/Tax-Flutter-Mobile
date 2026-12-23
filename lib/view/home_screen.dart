@@ -142,9 +142,9 @@ class HomeScreen extends StatelessWidget {
       ),
   ];
 
-  void _push(BuildContext context, Widget screen) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => screen));
+  void _push(BuildContext context, Widget screen) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => screen));
 
   void _openNext(BuildContext context, Visit visit) => visit.hasReport
       ? openReport(context, session, visit)
