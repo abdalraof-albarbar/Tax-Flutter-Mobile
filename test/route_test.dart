@@ -19,6 +19,7 @@ import 'package:tax_inspector_mobile/services/report_service.dart';
 import 'package:tax_inspector_mobile/services/visit_service.dart';
 import 'package:tax_inspector_mobile/view/theme.dart';
 import 'package:tax_inspector_mobile/view/visit_route_screen.dart';
+import 'package:tax_inspector_mobile/view/widgets/app_map.dart';
 import 'package:tax_inspector_mobile/view/widgets/route_panel.dart';
 
 import 'support/fakes.dart';
@@ -255,6 +256,41 @@ void main() {
     await tester.tap(find.text('ابدأ الزيارة'));
     expect(started, 1);
     route.dispose();
+  });
+
+  testWidgets('the map opens on the whole way', (tester) async {
+    // A road that leaves the box between the inspector and the business.
+    answer = http.Response(
+      roadJson().replaceFirst(
+        '"coordinates":[',
+        '"coordinates":[[${business.longitude - 0.05},${business.latitude}],',
+      ),
+      200,
+    );
+    final api = ApiClient(
+      ApiConfig('https://example.test'),
+      client: MockClient((_) async => http.Response('', 500)),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: VisitRouteScreen(
+          controller: VisitController(
+            visit: Visit.fromJson(visitJson(1)),
+            visits: VisitService(api, MemoryTokens('t')),
+            reports: ReportService(api, MemoryTokens('t')),
+            onSessionExpired: () {},
+          ),
+          route: controller(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    phone.moveTo(north: 1900);
+    await tester.pumpAndSettle();
+    final map = tester.widget<AppMap>(find.byType(AppMap));
+    expect(map.lines, hasLength(1));
+    expect(map.fit, containsAll(map.lines.single.points));
   });
 
   testWidgets('starting from the map sends the current place', (tester) async {
