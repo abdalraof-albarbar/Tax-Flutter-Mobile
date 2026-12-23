@@ -3,10 +3,11 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:tax_inspector_mobile/controllers/location_controller.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:tax_inspector_mobile/controllers/visit_controller.dart';
 import 'package:tax_inspector_mobile/controllers/visits_controller.dart';
 import 'package:tax_inspector_mobile/models/report.dart';
+import 'package:tax_inspector_mobile/models/visit.dart';
 import 'package:tax_inspector_mobile/services/api_client.dart';
 import 'package:tax_inspector_mobile/services/api_config.dart';
 import 'package:tax_inspector_mobile/services/api_exception.dart';
@@ -19,8 +20,10 @@ import 'support/fakes.dart';
 /// A visit as GET /api/flutter/visits returns it.
 Map<String, dynamic> visitJson(
   int id, {
-  String status = 'مجدولة',
+  String status = 'assigned',
   Map<String, dynamic>? report,
+  double? latitude,
+  double? longitude,
 }) => {
   'visit_id': id,
   'visit_date': '2026-12-20',
@@ -34,6 +37,8 @@ Map<String, dynamic> visitJson(
     'activity_type_id': 1,
     'status': 'نشط',
     'region_id': 1,
+    'latitude': ?latitude,
+    'longitude': ?longitude,
   },
   'report': report,
 };
@@ -64,20 +69,48 @@ void main() {
     expect(visits.map((v) => v.title), ['محل 1', 'محل 2']);
   });
 
-  test('setStatus sends PATCH with the backend value', () async {
+  test('start sends the place, then reads the visit again', () async {
     final requests = <http.Request>[];
     final service = VisitService(
       client((request) async {
         requests.add(request);
-        return utf8Response(jsonEncode(visitJson(5, status: 'مكتملة')), 200);
+        return utf8Response(jsonEncode(visitJson(5, status: 'started')), 200);
       }),
       MemoryTokens('t'),
     );
-    final visit = await service.setStatus(5, 'مكتملة');
-    expect(requests.first.method, 'PATCH');
-    expect(requests.first.url.path, '/api/flutter/visits/5');
-    expect(jsonDecode(requests.first.body), {'status': 'مكتملة'});
-    expect(visit.isCompleted, isTrue);
+    final visit = await service.start(5, latitude: 32.88, longitude: 13.19);
+    expect(requests.map((r) => '${r.method} ${r.url.path}'), [
+      'POST /api/flutter/visits/5/start',
+      'GET /api/flutter/visits/5',
+    ]);
+    expect(jsonDecode(requests.first.body), {
+      'latitude': 32.88,
+      'longitude': 13.19,
+    });
+    expect(visit.isStarted, isTrue);
+  });
+
+  test('a business may come with or without a place', () {
+    expect(Visit.fromJson(visitJson(1)).business!.location, isNull);
+    final placed = Visit.fromJson(
+      visitJson(1, latitude: 32.88, longitude: 13.19),
+    );
+    expect(placed.business!.location, const LatLng(32.88, 13.19));
+    expect(
+      () => Visit.fromJson(visitJson(1, latitude: 32.88)),
+      throwsFormatException,
+    );
+  });
+
+  test('each start refusal has its own Arabic message', () {
+    String arabic(String message) =>
+        ApiException(message, statusCode: 409).inArabic().message;
+    expect(
+      arabic('This visit cannot be started before its date'),
+      contains('قبل يومها'),
+    );
+    expect(arabic('This visit already has a report'), contains('محضر'));
+    expect(arabic('Only an assigned visit can be started'), contains('تغيّرت'));
   });
 
   test('server errors become Arabic and keep the status code', () async {
@@ -100,7 +133,7 @@ void main() {
     );
   });
 
-  test('create report sends location, time and qr code', () async {
+  test('create report sends time and qr code only', () async {
     late Map body;
     final service = ReportService(
       client((request) async {
@@ -110,11 +143,8 @@ void main() {
           jsonEncode({
             'report_id': 9,
             'visit_id': 3,
-            'status': 'بانتظار المراجعة',
             'qr_code': 'Q',
             'report_time': '2026-12-21 10:05:00',
-            'latitude': '32.88',
-            'longitude': 13.19,
           }),
           201,
         );
@@ -123,43 +153,28 @@ void main() {
     );
     final report = await service.create(
       visitId: 3,
-      latitude: 32.88,
-      longitude: 13.19,
       time: DateTime(2026, 12, 21, 10, 5),
       qrCode: 'Q',
     );
-    expect(body, {
-      'latitude': 32.88,
-      'longitude': 13.19,
-      'report_time': '2026-12-21 10:05:00',
-      'qr_code': 'Q',
-    });
-    // PostgreSQL may send a coordinate as a string.
-    expect(report.latitude, 32.88);
+    expect(body, {'report_time': '2026-12-21 10:05:00', 'qr_code': 'Q'});
+    expect(report.id, 9);
   });
 
-  test('report parses photos, documents and violations', () {
+  test('report parses photos and documents', () {
     final report = Report.fromJson({
       'report_id': 1,
       'visit_id': 2,
-      'status': 'بانتظار المراجعة',
       'qr_code': 'Q',
       'report_time': '2026-12-21 10:05:00',
-      'latitude': 32.1,
-      'longitude': 13.1,
       'photos': [
         {'photo_id': 4, 'photo_url': 'report_photos/a.jpg', 'report_id': 1},
       ],
       'documents': [
         {'document_id': 5, 'document_url': 'report_documents/b.pdf'},
       ],
-      'violation_types': [
-        {'violation_type_id': 7, 'name': 'عدم إشهار الأسعار'},
-      ],
     });
     expect(report.photos.single.fileName, 'a.jpg');
     expect(report.documents.single.isPdf, isTrue);
-    expect(report.violations.single.name, 'عدم إشهار الأسعار');
   });
 
   test('home counts come from the loaded visits', () async {
@@ -173,13 +188,10 @@ void main() {
                   visitJson(1),
                   visitJson(
                     2,
-                    report: {
-                      'report_id': 8,
-                      'visit_id': 2,
-                      'status': 'بانتظار المراجعة',
-                    },
+                    status: 'review_requested',
+                    report: {'report_id': 8, 'visit_id': 2},
                   ),
-                  visitJson(3, status: 'مكتملة'),
+                  visitJson(3, status: 'submitted'),
                 ],
                 1,
                 1,
@@ -196,7 +208,7 @@ void main() {
     expect(controller.newCount, 1);
     expect(controller.underReviewCount, 1);
     expect(controller.completedCount, 1);
-    expect(controller.reportStatuses, ['بانتظار المراجعة']);
+    expect(controller.nextVisit!.id, 1);
   });
 
   test('a 401 ends the session', () async {
@@ -225,7 +237,6 @@ void main() {
   });
 
   test('GPS readings must be accurate, fresh and not mocked', () {
-    final location = LocationController(LocationService());
     GpsFix fix({double accuracy = 10, bool mocked = false, int ageSec = 0}) =>
         GpsFix(
           latitude: 32,
@@ -234,9 +245,9 @@ void main() {
           time: DateTime.now().subtract(Duration(seconds: ageSec)),
           isMocked: mocked,
         );
-    expect(location.problemWith(fix()), isNull);
-    expect(location.problemWith(fix(accuracy: 80)), contains('دقة'));
-    expect(location.problemWith(fix(mocked: true)), contains('وهمي'));
-    expect(location.problemWith(fix(ageSec: 300)), contains('قديمة'));
+    expect(fix().problem, isNull);
+    expect(fix(accuracy: 80).problem, contains('دقة'));
+    expect(fix(mocked: true).problem, contains('وهمي'));
+    expect(fix(ageSec: 300).problem, contains('قديمة'));
   });
 }

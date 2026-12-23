@@ -42,12 +42,8 @@ class VisitController extends SafeNotifier {
   String? error;
   final List<PendingUpload> uploads = [];
 
-  /// Evidence can change while the report waits for review and the visit is
-  /// still open. After that the report is read-only in the app.
-  bool get canEdit =>
-      report != null &&
-      report!.status == ReportStatus.pendingReview &&
-      !visit.isCompleted;
+  /// The server accepts photos and documents only while the visit is started.
+  bool get canEdit => report != null && visit.isStarted;
 
   bool get isUploading => uploads.any((u) => !u.failed);
 
@@ -79,15 +75,25 @@ class VisitController extends SafeNotifier {
     notifyListeners();
   }
 
-  /// Creates the report with the inspector's location. Returns true on success.
-  Future<bool> startInspection(GpsFix fix) async {
+  /// Starts the visit from the place in [fix]. Returns true on success.
+  Future<bool> startVisit(GpsFix fix) async {
+    if (busy) return false;
+    return _busy(() async {
+      visit = await visits.start(
+        visit.id,
+        latitude: fix.latitude,
+        longitude: fix.longitude,
+      );
+    });
+  }
+
+  /// Creates the empty report of a started visit. Returns true on success.
+  Future<bool> createReport() async {
     if (busy) return false;
     return _busy(() async {
       final now = DateTime.now();
-      report = await reports.create(
+      await reports.create(
         visitId: visit.id,
-        latitude: fix.latitude,
-        longitude: fix.longitude,
         time: now,
         // A unique code for the report's QR (the column must be unique).
         qrCode: 'TAX-V${visit.id}-${now.millisecondsSinceEpoch}',
@@ -96,18 +102,6 @@ class VisitController extends SafeNotifier {
       report = await reports.report(visit.id);
     });
   }
-
-  /// Marks the visit مكتملة: the inspector has finished the report.
-  Future<bool> completeVisit() => _busy(() async {
-    visit = await visits.setStatus(visit.id, VisitStatus.completed);
-  });
-
-  Future<List<ViolationType>> violationTypes() => reports.violationTypes();
-
-  Future<bool> saveViolations(List<int> ids) => _busy(() async {
-    await reports.setViolations(visit.id, ids);
-    report = await reports.report(visit.id);
-  });
 
   /// Uploads files one by one. Failed files stay in [uploads] for a retry.
   Future<void> addFiles(List<PendingUpload> files) async {

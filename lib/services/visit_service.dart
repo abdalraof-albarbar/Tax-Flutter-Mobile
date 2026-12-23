@@ -6,7 +6,7 @@ import 'token_storage.dart';
 /// The inspector's own visits. Routes (routes/flutter.php):
 ///   GET   /visits            (20 per page, newest first)
 ///   GET   /visits/{visit}
-///   PATCH /visits/{visit}    status: مجدولة or مكتملة
+///   POST  /visits/{visit}/start    latitude, longitude
 class VisitService {
   VisitService(this.api, this.tokens);
   final ApiClient api;
@@ -34,10 +34,18 @@ class VisitService {
     return _parse(data);
   }
 
-  Future<Visit> setStatus(int id, String status) async {
-    final data = await _call('PATCH', 'visits/$id', body: {'status': status});
-    // The PATCH answer has no business or report, so read the visit again.
-    _parse(data);
+  /// Starts an assigned visit from the inspector's place.
+  Future<Visit> start(
+    int id, {
+    required double latitude,
+    required double longitude,
+  }) async {
+    await _call(
+      'POST',
+      'visits/$id/start',
+      body: {'latitude': latitude, 'longitude': longitude},
+    );
+    // The answer has no business or report, so read the visit again.
     return visit(id);
   }
 

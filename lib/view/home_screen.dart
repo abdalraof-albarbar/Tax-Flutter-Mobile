@@ -119,7 +119,7 @@ class HomeScreen extends StatelessWidget {
               ? const SizedBox(width: double.infinity)
               : _Spaced(
                   InfoBanner(
-                    title: 'الموقع مطلوب لبدء المعاينة',
+                    title: 'الموقع مطلوب لبدء الزيارة',
                     text: loc.readinessText,
                     color: AppColors.warning,
                     icon: Icons.location_off_outlined,
@@ -142,9 +142,9 @@ class HomeScreen extends StatelessWidget {
       ),
   ];
 
-  void _push(BuildContext context, Widget screen) =>
-      Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => screen));
+  void _push(BuildContext context, Widget screen) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => screen));
 
   void _openNext(BuildContext context, Visit visit) => visit.hasReport
       ? openReport(context, session, visit)
@@ -196,7 +196,7 @@ class HomeScreen extends StatelessWidget {
                       ? Icons.edit_document
                       : Icons.play_arrow_rounded,
                 ),
-                label: Text(next.hasReport ? 'متابعة المحضر' : 'بدء المعاينة'),
+                label: Text(next.hasReport ? 'متابعة المحضر' : 'بدء الزيارة'),
               ),
             ),
     );
@@ -221,8 +221,7 @@ class HomeScreen extends StatelessWidget {
           context,
           ReportsScreen(
             session: session,
-            initialStatus: ReportStatus.pendingReview,
-            standalone: true,
+            initialStatus: VisitStatus.reviewRequested,
           ),
         ),
       ),

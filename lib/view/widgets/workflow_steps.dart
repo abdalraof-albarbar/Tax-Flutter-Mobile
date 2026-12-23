@@ -4,19 +4,20 @@ import '../../models/visit.dart';
 import '../theme.dart';
 
 /// The steps of a visit, so the inspector sees where it stands:
-/// start inspection, fill the report, finish the visit.
+/// start the visit, fill the report, the supervisor's review.
 class WorkflowSteps extends StatelessWidget {
   const WorkflowSteps({super.key, required this.visit});
   final Visit visit;
 
-  static const _labels = ['بدء المعاينة', 'تعبئة المحضر', 'إنهاء الزيارة'];
+  static const _labels = ['بدء الزيارة', 'تعبئة المحضر', 'المراجعة'];
 
   /// Index of the current step; 3 when every step is done.
-  int get _current => visit.isCompleted
-      ? 3
-      : visit.hasReport
-      ? 1
-      : 0;
+  int get _current => switch (visit.status) {
+    VisitStatus.submitted => 3,
+    VisitStatus.reviewRequested => 2,
+    VisitStatus.started || VisitStatus.notCorrect => 1,
+    _ => 0,
+  };
 
   @override
   Widget build(BuildContext context) {

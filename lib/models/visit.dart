@@ -1,12 +1,14 @@
-/// Status values the backend uses (InspectorVisitController).
-class VisitStatus {
-  static const scheduled = 'مجدولة';
-  static const completed = 'مكتملة';
-}
+import 'package:latlong2/latlong.dart';
 
-class ReportStatus {
-  /// The server gives every new report this status.
-  static const pendingReview = 'بانتظار المراجعة';
+/// The visit statuses in the database (the PostgreSQL type visit_status).
+class VisitStatus {
+  static const scheduled = 'scheduled';
+  static const assigned = 'assigned';
+  static const started = 'started';
+  static const reviewRequested = 'review_requested';
+  static const notCorrect = 'not_correct';
+  static const submitted = 'submitted';
+  static const cancelled = 'cancelled';
 }
 
 /// A business (المحل/الشركة) as `GET /visits` returns it.
@@ -15,11 +17,15 @@ class Business {
     required this.taxNumber,
     required this.name,
     required this.status,
+    this.location,
   });
 
   final String taxNumber;
   final String name;
   final String status;
+
+  /// Where the business is. Null when the server sends no place for it.
+  final LatLng? location;
 
   factory Business.fromJson(Map<String, dynamic> json) {
     if (json['tax_number'] is! String || json['name'] is! String) {
@@ -29,7 +35,16 @@ class Business {
       taxNumber: json['tax_number'] as String,
       name: json['name'] as String,
       status: json['status'] is String ? json['status'] as String : '',
+      location: _location(json['latitude'], json['longitude']),
     );
+  }
+
+  static LatLng? _location(dynamic latitude, dynamic longitude) {
+    if (latitude == null && longitude == null) return null;
+    if (latitude is! num || longitude is! num) {
+      throw const FormatException('موقع المحل الوارد من الخادم غير صالح.');
+    }
+    return LatLng(latitude.toDouble(), longitude.toDouble());
   }
 }
 
@@ -43,7 +58,6 @@ class Visit {
     this.riskLevel,
     this.business,
     this.reportId,
-    this.reportStatus,
   });
 
   final int id;
@@ -55,10 +69,10 @@ class Visit {
 
   /// Set when the visit already has a report (one report per visit at most).
   final int? reportId;
-  final String? reportStatus;
 
   bool get hasReport => reportId != null;
-  bool get isCompleted => status == VisitStatus.completed;
+  bool get isStarted => status == VisitStatus.started;
+  bool get isCompleted => status == VisitStatus.submitted;
   String get title => business?.name ?? 'محل رقم $taxNumber';
 
   factory Visit.fromJson(Map<String, dynamic> json) {
@@ -86,9 +100,6 @@ class Visit {
           : null,
       reportId: report is Map && report['report_id'] is int
           ? report['report_id'] as int
-          : null,
-      reportStatus: report is Map && report['status'] is String
-          ? report['status'] as String
           : null,
     );
   }

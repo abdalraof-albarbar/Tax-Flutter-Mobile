@@ -7,8 +7,8 @@ import 'common.dart';
 import 'status_badge.dart';
 
 /// One visit (task) in a list: its day, the business and the status. With
-/// [showReport] it shows the report number and status instead of the visit
-/// stage (used on the reports tab).
+/// [showReport] it shows the report number instead of the visit number (used
+/// on the reports tab).
 class VisitCard extends StatelessWidget {
   const VisitCard({
     super.key,
@@ -26,7 +26,6 @@ class VisitCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stage = visitStage(visit);
     final number = showReport ? 'محضر ${visit.reportId}' : 'زيارة ${visit.id}';
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -62,15 +61,7 @@ class VisitCard extends StatelessWidget {
                           runSpacing: AppSpacing.xxs,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            if (showReport)
-                              StatusBadge(visit.reportStatus ?? '')
-                            else
-                              StatusBadge(
-                                stage.label,
-                                color: stage.color,
-                                icon: stage.icon,
-                                solid: stage.solid,
-                              ),
+                            StatusBadge(visit.status),
                             if (visit.riskLevel != null)
                               RiskTag(visit.riskLevel!),
                           ],

@@ -7,9 +7,7 @@ import 'token_storage.dart';
 
 /// The report of one visit. Routes (routes/flutter.php):
 ///   GET  /visits/{visit}/report
-///   POST /visits/{visit}/report                 latitude, longitude, report_time, qr_code
-///   GET  /violation-types
-///   PUT  /visits/{visit}/report/violations      violation_type_ids
+///   POST /visits/{visit}/report                 report_time, qr_code
 ///   POST /visits/{visit}/report/photos          multipart "photo"
 ///   POST /visits/{visit}/report/documents       multipart "document"
 ///   GET  /visits/{visit}/report/photos/{id}/file
@@ -29,8 +27,6 @@ class ReportService {
 
   Future<Report> create({
     required int visitId,
-    required double latitude,
-    required double longitude,
     required DateTime time,
     required String qrCode,
   }) async {
@@ -40,49 +36,10 @@ class ReportService {
         'POST',
         'visits/$visitId/report',
         token: token,
-        body: {
-          'latitude': latitude,
-          'longitude': longitude,
-          'report_time': _serverTime(time),
-          'qr_code': qrCode,
-        },
+        body: {'report_time': _serverTime(time), 'qr_code': qrCode},
       ),
     );
     return _parse(data);
-  }
-
-  /// All violation types (the server sends 50 per page).
-  Future<List<ViolationType>> violationTypes() async {
-    final token = await _token();
-    final types = <ViolationType>[];
-    var page = 1;
-    var lastPage = 1;
-    do {
-      final data = await _guard(
-        () => api.request('GET', 'violation-types?page=$page', token: token),
-      );
-      if (data is! Map || data['data'] is! List) {
-        throw const ApiException('قائمة المخالفات من الخادم غير صالحة.');
-      }
-      for (final item in data['data'] as List) {
-        types.add(_parseWith(item, ViolationType.fromJson));
-      }
-      lastPage = data['last_page'] is int ? data['last_page'] as int : page;
-      page++;
-    } while (page <= lastPage);
-    return types;
-  }
-
-  Future<void> setViolations(int visitId, List<int> ids) async {
-    final token = await _token();
-    await _guard(
-      () => api.request(
-        'PUT',
-        'visits/$visitId/report/violations',
-        token: token,
-        body: {'violation_type_ids': ids},
-      ),
-    );
   }
 
   Future<void> uploadPhoto(int visitId, String filePath) =>
@@ -132,12 +89,10 @@ class ReportService {
         '${two(time.hour)}:${two(time.minute)}:${two(time.second)}';
   }
 
-  Report _parse(dynamic data) => _parseWith(data, Report.fromJson);
-
-  T _parseWith<T>(dynamic data, T Function(Map<String, dynamic>) parse) {
+  Report _parse(dynamic data) {
     if (data is! Map) throw const ApiException('استجابة الخادم غير صالحة.');
     try {
-      return parse(Map<String, dynamic>.from(data));
+      return Report.fromJson(Map<String, dynamic>.from(data));
     } on FormatException catch (error) {
       throw ApiException(error.message);
     }
