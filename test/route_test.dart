@@ -8,11 +8,21 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tax_inspector_mobile/controllers/location_controller.dart';
 import 'package:tax_inspector_mobile/controllers/route_controller.dart';
+import 'package:tax_inspector_mobile/controllers/visit_controller.dart';
 import 'package:tax_inspector_mobile/models/geo.dart';
+import 'package:tax_inspector_mobile/models/visit.dart';
+import 'package:tax_inspector_mobile/services/api_client.dart';
+import 'package:tax_inspector_mobile/services/api_config.dart';
 import 'package:tax_inspector_mobile/services/directions_service.dart';
 import 'package:tax_inspector_mobile/services/location_service.dart';
+import 'package:tax_inspector_mobile/services/report_service.dart';
+import 'package:tax_inspector_mobile/services/visit_service.dart';
 import 'package:tax_inspector_mobile/view/theme.dart';
+import 'package:tax_inspector_mobile/view/visit_route_screen.dart';
 import 'package:tax_inspector_mobile/view/widgets/route_panel.dart';
+
+import 'support/fakes.dart';
+import 'visits_test.dart' show visitJson;
 
 const business = LatLng(32.8872, 13.1913);
 
@@ -245,5 +255,67 @@ void main() {
     await tester.tap(find.text('ابدأ الزيارة'));
     expect(started, 1);
     route.dispose();
+  });
+
+  testWidgets('starting from the map sends the current place', (tester) async {
+    final sent = <http.Request>[];
+    final api = ApiClient(
+      ApiConfig('https://example.test'),
+      client: MockClient((request) async {
+        sent.add(request);
+        return utf8Response(jsonEncode(visitJson(1, status: 'started')), 200);
+      }),
+    );
+    final visit = VisitController(
+      visit: Visit.fromJson(visitJson(1)),
+      visits: VisitService(api, MemoryTokens('t')),
+      reports: ReportService(api, MemoryTokens('t')),
+      onSessionExpired: () {},
+    );
+    bool? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              result = await Navigator.of(context).push<bool>(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      VisitRouteScreen(controller: visit, route: controller()),
+                ),
+              );
+            },
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    phone.moveTo(north: 30);
+    await tester.pumpAndSettle();
+
+    // Leaving while the dialog is open: nothing is sent.
+    await tester.tap(find.text('ابدأ الزيارة'));
+    await tester.pumpAndSettle();
+    phone.moveTo(north: 300);
+    await tester.tap(find.text('ابدأ'));
+    await tester.pumpAndSettle();
+    expect(sent, isEmpty);
+
+    phone.moveTo(north: 30);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ابدأ الزيارة'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ابدأ'));
+    await tester.pumpAndSettle();
+    expect(sent.first.url.path, '/api/flutter/visits/1/start');
+    final body = jsonDecode(sent.first.body) as Map;
+    expect(body['latitude'], closeTo(business.latitude + 30 / 111320, 1e-9));
+    expect(body['longitude'], business.longitude);
+    expect(result, isTrue);
+    expect(visit.visit.isStarted, isTrue);
+    expect(phone.stream.hasListener, isFalse);
   });
 }
