@@ -76,11 +76,15 @@ class RoutePanel extends StatelessWidget {
     if (route.isNear) {
       return ('وصلت إلى المحل', 'أنت على بعد ${formatDistance(meters)} منه.');
     }
-    final title = 'المحل على بعد ${formatDistance(meters)}';
-    if (way == null) return (title, 'المسافة المباشرة');
+    if (way == null) {
+      return ('المحل على بعد ${formatDistance(meters)}', 'المسافة المباشرة');
+    }
+    final timeLeft = way.timeLeft(route.metersDone);
+    final metersLeft = way.metersLeft(route.metersDone);
+    final arrival = formatTime(DateTime.now().add(timeLeft));
     return (
-      title,
-      'الطريق ${formatDistance(way.meters)}  ·  ${formatDuration(way.duration)}',
+      'باقي ${formatDuration(timeLeft)}',
+      '${formatDistance(metersLeft)}  ·  الوصول $arrival',
     );
   }
 
@@ -88,10 +92,18 @@ class RoutePanel extends StatelessWidget {
     if (route.business == null)
       const _Problem(
         text:
-            'موقع هذا المحل غير مسجل، فلا يوجد طريق ولا فحص للمسافة. '
-            'تأكد أنك أمام المحل.',
+            'لم يرسل الخادم موقع هذا المحل، فلا يوجد طريق. '
+            'سيتحقق الخادم من قربك عند البدء.',
         color: AppColors.warning,
         icon: Icons.wrong_location_outlined,
+      )
+    else if (route.startMeters == null)
+      const _Problem(
+        text:
+            'لم يرسل الخادم مسافة البدء المسموحة. '
+            'سيتحقق الخادم من قربك عند البدء.',
+        color: AppColors.warning,
+        icon: Icons.social_distance_outlined,
       ),
     if (route.locationError != null)
       _Problem(

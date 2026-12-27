@@ -16,6 +16,7 @@ import 'package:tax_inspector_mobile/services/api_config.dart';
 import 'package:tax_inspector_mobile/services/directions_service.dart';
 import 'package:tax_inspector_mobile/services/location_service.dart';
 import 'package:tax_inspector_mobile/services/report_service.dart';
+import 'package:tax_inspector_mobile/services/screen_service.dart';
 import 'package:tax_inspector_mobile/services/visit_service.dart';
 import 'package:tax_inspector_mobile/view/theme.dart';
 import 'package:tax_inspector_mobile/view/visit_route_screen.dart';
@@ -47,6 +48,7 @@ class FakeLocation extends LocationService {
     double east = 0,
     double accuracy = 8,
     bool isMocked = false,
+    double? heading,
   }) => stream.add(
     GpsFix(
       latitude: business.latitude + north / 111320,
@@ -54,11 +56,31 @@ class FakeLocation extends LocationService {
       accuracy: accuracy,
       time: DateTime.now(),
       isMocked: isMocked,
+      heading: heading,
     ),
   );
 }
 
-/// A straight road from 2 km north of the business down to it.
+/// Remembers whether the app asked to keep the screen on.
+class FakeScreen extends ScreenService {
+  bool isOn = false;
+
+  @override
+  Future<void> keepOn(bool isOn) async => this.isOn = isOn;
+}
+
+Map<String, dynamic> stepJson(
+  String type,
+  double meters,
+  String text, [
+  String? modifier,
+]) => {
+  'distance': meters,
+  'maneuver': {'type': type, 'instruction': text, 'modifier': ?modifier},
+};
+
+/// A straight road from 2 km north of the business down to it. It has one
+/// turn after 1100 meters.
 String roadJson() => jsonEncode({
   'code': 'Ok',
   'routes': [
@@ -72,6 +94,15 @@ String roadJson() => jsonEncode({
           [business.longitude, business.latitude],
         ],
       },
+      'legs': [
+        {
+          'steps': [
+            stepJson('depart', 1100, 'اتجه جنوبا'),
+            stepJson('turn', 1000.5, 'انعطف يسارا', 'left'),
+            stepJson('arrive', 0, 'لقد وصلت'),
+          ],
+        },
+      ],
     },
   ],
 });
@@ -83,7 +114,9 @@ void main() {
 
   RouteController controller({LatLng? place = business}) => RouteController(
     business: place,
+    startMeters: 50,
     location: LocationController(phone),
+    screen: FakeScreen(),
     directions: DirectionsService(
       token: 'pk.test',
       client: MockClient((request) async {
@@ -96,7 +129,7 @@ void main() {
   setUp(() {
     phone = FakeLocation();
     requests = [];
-    answer = http.Response(roadJson(), 200);
+    answer = utf8Response(roadJson(), 200);
   });
 
   test('the way is asked from Mapbox with the longitude first', () async {
@@ -113,6 +146,8 @@ void main() {
       '/directions/v5/mapbox/driving/13.2,32.9;13.1913,32.8872',
     );
     expect(requests.single.queryParameters['geometries'], 'geojson');
+    expect(requests.single.queryParameters['steps'], 'true');
+    expect(requests.single.queryParameters['language'], 'ar');
     expect(route.points.last, business);
     expect(route.meters, 2100.5);
     expect(route.duration, const Duration(seconds: 421));
@@ -124,9 +159,10 @@ void main() {
       business.longitude + east / 93480,
     );
     final road = [at(2000, 0), at(0, 0)];
-    expect(metersToPath(at(1000, 80), road), closeTo(80, 1));
-    expect(metersToPath(at(-30, 0), road), closeTo(30, 1));
-    expect(metersToPath(at(1000, 0), road), closeTo(0, 1));
+    expect(placeOnPath(at(1000, 80), road).away, closeTo(80, 1));
+    expect(placeOnPath(at(-30, 0), road).away, closeTo(30, 1));
+    expect(placeOnPath(at(1000, 0), road).away, closeTo(0, 1));
+    expect(placeOnPath(at(1500, 0), road).along, closeTo(500, 1));
   });
 
   test('the visit can start only within 50 meters', () async {
@@ -184,7 +220,7 @@ void main() {
     expect(route.routeError, contains('401'));
     expect(requests, hasLength(1));
 
-    answer = http.Response(roadJson(), 200);
+    answer = utf8Response(roadJson(), 200);
     await route.loadRoute();
     expect(route.routeError, isNull);
     expect(route.route, isNotNull);
@@ -248,8 +284,8 @@ void main() {
     phone.moveTo(north: 1900);
     await tester.pumpAndSettle();
     expect(find.text('ابدأ الزيارة'), findsNothing);
-    expect(find.text('المحل على بعد 1.9 كم'), findsOneWidget);
-    expect(find.text('الطريق 2.1 كم  ·  8 د'), findsOneWidget);
+    expect(find.text('باقي 7 د'), findsOneWidget);
+    expect(find.textContaining('2.0 كم  ·  الوصول'), findsOneWidget);
 
     phone.moveTo(north: 20);
     await tester.pumpAndSettle();
@@ -258,9 +294,9 @@ void main() {
     route.dispose();
   });
 
-  testWidgets('the map opens on the whole way', (tester) async {
+  testWidgets('the whole way is shown on request', (tester) async {
     // A road that leaves the box between the inspector and the business.
-    answer = http.Response(
+    answer = utf8Response(
       roadJson().replaceFirst(
         '"coordinates":[',
         '"coordinates":[[${business.longitude - 0.05},${business.latitude}],',
@@ -288,7 +324,12 @@ void main() {
     await tester.pumpAndSettle();
     phone.moveTo(north: 1900);
     await tester.pumpAndSettle();
+    expect(tester.widget<AppMap>(find.byType(AppMap)).follow, isNotNull);
+
+    await tester.tap(find.text('كل الطريق'));
+    await tester.pumpAndSettle();
     final map = tester.widget<AppMap>(find.byType(AppMap));
+    expect(map.follow, isNull);
     expect(map.lines, hasLength(1));
     expect(map.fit, containsAll(map.lines.single.points));
   });

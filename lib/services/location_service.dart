@@ -11,6 +11,7 @@ class GpsFix {
     required this.accuracy,
     required this.time,
     required this.isMocked,
+    this.heading,
   });
   final double latitude;
   final double longitude;
@@ -21,6 +22,13 @@ class GpsFix {
 
   /// Android reports a fake-GPS app. It cannot detect every kind of spoofing.
   final bool isMocked;
+
+  /// The direction of movement in degrees from the north, clockwise.
+  /// Null while standing: the phone does not know it then.
+  final double? heading;
+
+  /// Slower than this (meters per second) the heading is only noise.
+  static const minHeadingSpeed = 1.5;
 
   /// Readings less accurate than this cannot start a visit.
   static const maxAccuracyMeters = 50.0;
@@ -86,6 +94,7 @@ class LocationService {
     accuracy: position.accuracy,
     time: position.timestamp.toLocal(),
     isMocked: position.isMocked,
+    heading: position.speed >= GpsFix.minHeadingSpeed ? position.heading : null,
   );
 
   /// Opens the phone settings page that fixes [readiness].

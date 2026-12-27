@@ -3,6 +3,7 @@ import '../models/visit.dart';
 import '../services/directions_service.dart';
 import '../services/location_service.dart';
 import '../services/report_service.dart';
+import '../services/screen_service.dart';
 import '../services/visit_service.dart';
 import 'auth_controller.dart';
 import 'location_controller.dart';
@@ -49,8 +50,10 @@ class Session {
 
   RouteController routeController(Visit visit) => RouteController(
     business: visit.business?.location,
+    startMeters: visit.startMeters,
     location: location,
     directions: directions,
+    screen: ScreenService(),
   );
 
   void dispose() {

@@ -1,16 +1,16 @@
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../controllers/route_controller.dart';
 import '../controllers/visit_controller.dart';
 import 'theme.dart';
-import 'widgets/app_map.dart';
 import 'widgets/common.dart';
+import 'widgets/navigation_map.dart';
 import 'widgets/route_panel.dart';
 import 'widgets/state_views.dart';
+import 'widgets/turn_banner.dart';
 
-/// The way to the business on the map. The start button appears near it.
+/// Leads the inspector to the business, like a delivery app: the map follows
+/// the car, the next turn is on top, and the start button appears on arrival.
 /// Returns true to the previous screen when the visit was started.
 class VisitRouteScreen extends StatefulWidget {
   const VisitRouteScreen({
@@ -86,10 +86,7 @@ class _VisitRouteScreenState extends State<VisitRouteScreen> {
   );
 
   Widget _map() {
-    final me = r.fix?.point;
-    final business = r.business;
-    final center = business ?? me;
-    if (center == null) {
+    if (r.business == null && r.fix == null) {
       return const Center(
         child: MessageView(
           icon: Icons.location_searching,
@@ -97,34 +94,16 @@ class _VisitRouteScreenState extends State<VisitRouteScreen> {
         ),
       );
     }
-    return AppMap(
-      center: center,
-      fit: [
-        if (business != null && r.routeStart != null) ...[
-          r.routeStart!,
-          business,
-          ...?r.route?.points,
-        ],
-      ],
-      lines: [if (r.route != null) _line(r.route!.points)],
-      circles: [
-        if (business != null)
-          meterCircle(business, RouteController.startMeters, AppColors.success),
-      ],
-      markers: [
-        if (business != null)
-          mapPin(business, color: AppColors.primary, icon: Icons.storefront),
-        if (me != null)
-          mapPin(me, color: AppColors.secondary, icon: Icons.person),
+    return Stack(
+      children: [
+        Positioned.fill(child: NavigationMap(route: r)),
+        PositionedDirectional(
+          top: AppSpacing.sm,
+          start: AppSpacing.sm,
+          end: AppSpacing.sm,
+          child: TurnBanner(route: r),
+        ),
       ],
     );
   }
-
-  Polyline _line(List<LatLng> points) => Polyline(
-    points: points,
-    strokeWidth: 6,
-    color: AppColors.primary,
-    borderStrokeWidth: 2,
-    borderColor: Colors.white,
-  );
 }
