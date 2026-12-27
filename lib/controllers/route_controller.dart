@@ -136,6 +136,8 @@ class RouteController extends SafeNotifier {
       route = await directions.route(from, to);
       metersDone = 0;
       _metersOffRoute = 0;
+      // The inspector may have moved while the way was loading.
+      if (fix != null) _follow(fix!);
     } on ApiException catch (error) {
       routeError = error.message;
     } catch (error) {

@@ -35,12 +35,12 @@ void main() {
     ),
   );
 
-  Widget page(RouteController route, Widget child) => MaterialApp(
+  Widget page(RouteController route, Widget Function() build) => MaterialApp(
     theme: buildAppTheme(),
     home: Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        body: ListenableBuilder(listenable: route, builder: (_, _) => child),
+        body: ListenableBuilder(listenable: route, builder: (_, _) => build()),
       ),
     ),
   );
@@ -132,7 +132,7 @@ void main() {
     tester,
   ) async {
     final route = controller();
-    await tester.pumpWidget(page(route, TurnBanner(route: route)));
+    await tester.pumpWidget(page(route, () => TurnBanner(route: route)));
     await route.watch();
     phone.moveTo(north: 2000);
     await tester.pumpAndSettle();
@@ -152,7 +152,7 @@ void main() {
 
   testWidgets('the map follows until a finger moves it', (tester) async {
     final route = controller();
-    await tester.pumpWidget(page(route, NavigationMap(route: route)));
+    await tester.pumpWidget(page(route, () => NavigationMap(route: route)));
     AppMap map() => tester.widget<AppMap>(find.byType(AppMap));
     await route.watch();
     phone.moveTo(north: 2000, heading: 350);
