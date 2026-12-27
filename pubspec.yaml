@@ -1,4 +1,4 @@
-name: tax_inspector_mobile
+﻿name: tax_inspector_mobile
 description: Field inspector app for the Tax backend (Arabic, RTL).
 publish_to: 'none'
 version: 1.0.0
@@ -13,6 +13,7 @@ dependencies:
     sdk: flutter
   flutter_secure_storage: ^10.3.4
   http: ^1.6.0
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:
@@ -21,6 +22,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/
   fonts:
     - family: Cairo
       fonts:

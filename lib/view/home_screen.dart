@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../controllers/auth_controller.dart';
 import '../models/user.dart';
 import 'tasks_screen.dart';
@@ -11,6 +11,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final wide = MediaQuery.sizeOf(context).width >= 720;
     return Scaffold(
       appBar: AppBar(
         title: const Text('الرئيسية'),
@@ -25,91 +26,96 @@ class HomeScreen extends StatelessWidget {
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {
-            // No task/report endpoint exists on the server yet.
-            // Session is refreshed through auth restore only.
             await controller.restore();
           },
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              _InspectorHeader(user: user),
+              _Header(user: user),
               if (user.mustChangePassword) ...[
                 const SizedBox(height: 12),
-                _InfoBanner(
+                _Banner(
                   icon: Icons.lock_reset_outlined,
-                  color: const Color(0xFFB26A00),
-                  background: const Color(0xFFFFF8E7),
-                  border: const Color(0xFFF2DEA8),
+                  color: const Color(0xFF946000),
+                  background: const Color(0xFFFFEBC8),
                   text:
-                      'يجب تغيير كلمة المرور. هذه الميزة تحتاج واجهة تغيير كلمة المرور من الخادم.',
+                      'يجب تغيير كلمة المرور من خلال الخادم/الإدارة قبل المتابعة.',
                 ),
               ],
               if (controller.message != null) ...[
                 const SizedBox(height: 12),
-                _InfoBanner(
+                _Banner(
                   icon: Icons.error_outline,
                   color: theme.colorScheme.error,
                   background: const Color(0xFFFBEAEA),
-                  border: const Color(0xFFF0CACA),
                   text: controller.message!,
                 ),
               ],
-              const SizedBox(height: 16),
-              Text(
-                'مهام العمل الميداني',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1F7A4D),
-                ),
-              ),
+              const SizedBox(height: 18),
+              _SectionTitle('ملخص اليوم'),
               const SizedBox(height: 10),
-              _ActionCard(
-                icon: Icons.assignment_outlined,
-                title: 'المهام اليومية',
-                subtitle: 'عرض المهام المرسلة من الإدارة للمفتش.',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const TasksScreen(
-                      title: 'المهام اليومية',
-                      kind: TaskKind.tasks,
+              _OverviewCard(user: user),
+              const SizedBox(height: 18),
+              _SectionTitle('العمل الميداني'),
+              const SizedBox(height: 10),
+              GridView.count(
+                crossAxisCount: wide ? 2 : 1,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: wide ? 2.8 : 2.9,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  _ActionCard(
+                    icon: Icons.assignment_outlined,
+                    title: 'المهام اليومية',
+                    subtitle: 'استلام المهام الموجهة من الإدارة من الخادم.',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const TasksScreen(
+                          title: 'المهام اليومية',
+                          kind: TaskKind.tasks,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              _ActionCard(
-                icon: Icons.description_outlined,
-                title: 'المحاضر',
-                subtitle: 'استلام المحاضر الموجهة من الإدارة ومتابعتها.',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const TasksScreen(
-                      title: 'المحاضر',
-                      kind: TaskKind.reports,
+                  _ActionCard(
+                    icon: Icons.description_outlined,
+                    title: 'المحاضر',
+                    subtitle: 'استلام المحاضر الميدانية ومتابعتها.',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const TasksScreen(
+                          title: 'المحاضر',
+                          kind: TaskKind.reports,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
               const SizedBox(height: 10),
               _ActionCard(
                 icon: Icons.person_outline,
                 title: 'حساب المفتش',
-                subtitle: 'بيانات الحساب الحالية من الخادم.',
+                subtitle: 'عرض بيانات الحساب المستلمة من الخادم.',
                 onTap: () => _showProfile(context),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.info_outline, color: Color(0xFF1F7A4D)),
+                      const Icon(Icons.info_outline, color: Color(0xFF006B65)),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'يعرض التطبيق بيانات المفتش من الخادم فقط. عند توفر واجهات المهام والمحاضر في الخادم سيتم ربطها هنا بدون بيانات وهمية.',
-                          style: theme.textTheme.bodyMedium?.copyWith(height: 1.6),
+                          'يعرض التطبيق البيانات الحقيقية من السيرفر/قاعدة البيانات فقط. عند إضافة واجهات المهام والمحاضر في السيرفر سيتم ربطها مباشرة.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            height: 1.6,
+                          ),
                         ),
                       ),
                     ],
@@ -135,17 +141,22 @@ class HomeScreen extends StatelessWidget {
           children: [
             Text(
               'حساب المفتش',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 16),
-            _ProfileRow(label: 'الاسم', value: user.name),
-            _ProfileRow(label: 'البريد الإلكتروني', value: user.email, ltr: true),
-            _ProfileRow(label: 'رقم المستخدم', value: user.id.toString(), ltr: true),
-            _ProfileRow(label: 'الحالة', value: user.isActive ? 'مفعّل' : 'غير مفعّل'),
-            const SizedBox(height: 8),
+            _RowLine(label: 'الاسم', value: user.name),
+            _RowLine(label: 'البريد الإلكتروني', value: user.email, ltr: true),
+            _RowLine(
+              label: 'رقم المستخدم',
+              value: user.id.toString(),
+              ltr: true,
+            ),
+            _RowLine(
+              label: 'الحالة',
+              value: user.isActive ? 'مفعّل' : 'غير مفعّل',
+            ),
           ],
         ),
       ),
@@ -153,17 +164,16 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _InspectorHeader extends StatelessWidget {
-  const _InspectorHeader({required this.user});
+class _Header extends StatelessWidget {
+  const _Header({required this.user});
   final User user;
-
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF1F7A4D),
-        borderRadius: BorderRadius.circular(20),
+        color: const Color(0xFF006B65),
+        borderRadius: BorderRadius.circular(24),
       ),
       child: Row(
         children: [
@@ -173,7 +183,7 @@ class _InspectorHeader extends StatelessWidget {
             child: Text(
               user.name.isNotEmpty ? user.name.characters.first : 'م',
               style: const TextStyle(
-                color: Color(0xFF1F7A4D),
+                color: Color(0xFF006B65),
                 fontWeight: FontWeight.w800,
                 fontSize: 22,
               ),
@@ -185,29 +195,107 @@ class _InspectorHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'مرحبًا',
-                  style: TextStyle(color: Color(0xFFDCEFE6), fontSize: 13),
+                  'صباح الخير',
+                  style: TextStyle(color: Color(0xFFD8ECEA)),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Text(
                   user.name,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 20,
+                    fontSize: 22,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 4),
                 const Text(
                   'مفتش ميداني',
-                  style: TextStyle(color: Colors.white, fontSize: 13),
+                  style: TextStyle(color: Colors.white),
                 ),
               ],
             ),
           ),
-          const Icon(Icons.verified_user, color: Colors.white, size: 28),
+          const Icon(Icons.verified_user_outlined, color: Colors.white),
         ],
       ),
+    );
+  }
+}
+
+class _OverviewCard extends StatelessWidget {
+  const _OverviewCard({required this.user});
+  final User user;
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'حساب متصل بالخادم',
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                _StatChip(label: 'المستخدم', value: user.email),
+                _StatChip(label: 'المهام اليومية', value: 'من الخادم'),
+                _StatChip(label: 'المحاضر', value: 'من الخادم'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatChip extends StatelessWidget {
+  const _StatChip({required this.label, required this.value});
+  final String label;
+  final String value;
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF5F9F8),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFDFE7E9)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(color: Color(0xFF607078), fontSize: 12),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            textDirection: value.contains('@') ? TextDirection.ltr : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title);
+  final String title;
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      title,
+      style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: 21),
     );
   }
 }
@@ -223,12 +311,11 @@ class _ActionCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final VoidCallback onTap;
-
   @override
   Widget build(BuildContext context) {
     return Card(
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -238,15 +325,16 @@ class _ActionCard extends StatelessWidget {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEAF6EF),
-                  borderRadius: BorderRadius.circular(14),
+                  color: const Color(0xFFE7F5F0),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: const Color(0xFF1F7A4D)),
+                child: Icon(icon, color: const Color(0xFF006B65)),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
                       title,
@@ -259,14 +347,14 @@ class _ActionCard extends StatelessWidget {
                     Text(
                       subtitle,
                       style: const TextStyle(
-                        color: Color(0xFF5A6B63),
+                        color: Color(0xFF607078),
                         height: 1.4,
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_left, color: Color(0xFF7A8B83)),
+              const Icon(Icons.chevron_left, color: Color(0xFF607078)),
             ],
           ),
         ),
@@ -275,20 +363,17 @@ class _ActionCard extends StatelessWidget {
   }
 }
 
-class _InfoBanner extends StatelessWidget {
-  const _InfoBanner({
+class _Banner extends StatelessWidget {
+  const _Banner({
     required this.icon,
     required this.color,
     required this.background,
-    required this.border,
     required this.text,
   });
   final IconData icon;
   final Color color;
   final Color background;
-  final Color border;
   final String text;
-
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -296,26 +381,26 @@ class _InfoBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, color: color, size: 20),
           const SizedBox(width: 10),
-          Expanded(child: Text(text, style: TextStyle(color: color, height: 1.5))),
+          Expanded(
+            child: Text(text, style: TextStyle(color: color, height: 1.5)),
+          ),
         ],
       ),
     );
   }
 }
 
-class _ProfileRow extends StatelessWidget {
-  const _ProfileRow({required this.label, required this.value, this.ltr = false});
+class _RowLine extends StatelessWidget {
+  const _RowLine({required this.label, required this.value, this.ltr = false});
   final String label;
   final String value;
   final bool ltr;
-
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -326,7 +411,7 @@ class _ProfileRow extends StatelessWidget {
             width: 110,
             child: Text(
               label,
-              style: const TextStyle(color: Color(0xFF5A6B63)),
+              style: const TextStyle(color: Color(0xFF607078)),
             ),
           ),
           Expanded(

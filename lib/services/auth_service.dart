@@ -29,7 +29,9 @@ class AuthService {
     try {
       final data = await api.request('GET', 'me', token: token);
       if (data is! Map) {
-        throw const ApiException('استجابة بيانات المستخدم من الخادم غير صالحة.');
+        throw const ApiException(
+          'استجابة بيانات المستخدم من الخادم غير صالحة.',
+        );
       }
       return _parseUser(data);
     } on ApiException catch (error) {
@@ -83,7 +85,8 @@ class AuthService {
       (401, _) => 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
       (403, 'Account disabled') => 'الحساب متوقف.',
       (403, 'Not allowed in this app') => 'هذا الحساب غير مخصص لهذا التطبيق.',
-      (429, _) when wait != null => 'محاولات كثيرة. حاول مرة أخرى بعد $wait ثانية.',
+      (429, _) when wait != null =>
+        'محاولات كثيرة. حاول مرة أخرى بعد $wait ثانية.',
       (429, _) => 'محاولات كثيرة. حاول مرة أخرى لاحقًا.',
       _ => error.message,
     };

@@ -53,3 +53,5 @@ app.*.map.json
 .vercel
 # Widget Preview related
 .widget_preview/
+# Generated web runner (created by flutter run -d chrome)
+/web/

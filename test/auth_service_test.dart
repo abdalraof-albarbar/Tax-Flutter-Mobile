@@ -134,7 +134,11 @@ void main() {
   );
 
   for (final (status, serverMessage, shown) in const [
-    (401, 'Invalid login credentials', 'البريد الإلكتروني أو كلمة المرور غير صحيحة.'),
+    (
+      401,
+      'Invalid login credentials',
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+    ),
     (403, 'Account disabled', 'الحساب متوقف.'),
     (403, 'Not allowed in this app', 'هذا الحساب غير مخصص لهذا التطبيق.'),
     (429, 'Too Many Attempts.', 'محاولات كثيرة. حاول مرة أخرى بعد 30 ثانية.'),

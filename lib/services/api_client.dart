@@ -60,9 +60,7 @@ class ApiClient {
       );
     } on http.ClientException catch (error) {
       debugPrint('HTTP connection failed: $error');
-      throw const ApiException(
-        'تعذر الاتصال بالخادم. تأكد من عنوان الخادم ثم أعد المحاولة.',
-      );
+      throw ApiException(_connectionMessage(error));
     } on FormatException catch (error) {
       debugPrint('Invalid API data: $error');
       throw ApiException(error.message);
@@ -70,6 +68,18 @@ class ApiClient {
       debugPrint('Unexpected API request failure: $error\n$stack');
       rethrow;
     }
+  }
+
+  String _connectionMessage(http.ClientException error) {
+    final text = error.toString().toLowerCase();
+    final isBrowserCors =
+        kIsWeb &&
+        (text.contains('failed to fetch') ||
+            text.contains('xmlhttprequest error'));
+    if (isBrowserCors) {
+      return 'تعذر الاتصال من المتصفح بسبب قيود CORS في الخادم. شغّل التطبيق على Android أو Windows، أو فعّل CORS لمسار /api/flutter على الخادم.';
+    }
+    return 'تعذر الاتصال بالخادم. تأكد من عنوان الخادم ثم أعد المحاولة.';
   }
 
   String _serverMessage(dynamic data, int status) {
