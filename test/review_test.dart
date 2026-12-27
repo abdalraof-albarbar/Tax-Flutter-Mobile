@@ -26,8 +26,9 @@ void main() {
     if (request.method == 'POST') {
       posts.add(path);
       if (refusal != null) return refusal!;
-      if (path.endsWith('/request-review'))
+      if (path.endsWith('/request-review')) {
         saved['status'] = 'review_requested';
+      }
       if (path.endsWith('/resume')) saved['status'] = 'started';
     }
     if (path.endsWith('/report')) {

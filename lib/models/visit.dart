@@ -56,9 +56,9 @@ class Visit {
     required this.status,
     required this.taxNumber,
     this.riskLevel,
+    this.rejectionReason,
     this.business,
     this.reportId,
-    this.rejectionReason,
   });
 
   final int id;
@@ -66,13 +66,13 @@ class Visit {
   final String status;
   final String taxNumber;
   final String? riskLevel;
+
+  /// What the supervisor wrote when the visit was last returned.
+  final String? rejectionReason;
   final Business? business;
 
   /// Set when the visit already has a report (one report per visit at most).
   final int? reportId;
-
-  /// What the supervisor wrote when the visit was last returned.
-  final String? rejectionReason;
 
   bool get hasReport => reportId != null;
   bool get isStarted => status == VisitStatus.started;
@@ -99,6 +99,7 @@ class Visit {
       date: date,
       status: json['status'] as String,
       taxNumber: json['tax_number'] as String,
+      rejectionReason: json['rejection_reason'] as String?,
       riskLevel: json['risk_level'] is String
           ? json['risk_level'] as String
           : null,
@@ -108,7 +109,6 @@ class Visit {
       reportId: report is Map && report['report_id'] is int
           ? report['report_id'] as int
           : null,
-      rejectionReason: json['rejection_reason'] as String?,
     );
   }
 }
