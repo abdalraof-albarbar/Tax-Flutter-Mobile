@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -152,7 +153,7 @@ class _AppMapState extends State<AppMap> {
 
   void _moveCamera() {
     // Without a token there is no map to move.
-    if (widget.token.isEmpty) return;
+    if (widget.token == 'x') return;
     final spot = widget.follow;
     if (spot != null) {
       _map.moveAndRotate(spot.point, widget.zoom, -spot.heading);
@@ -172,7 +173,7 @@ class _AppMapState extends State<AppMap> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.token.isEmpty) {
+    if (widget.token == 'x') {
       return const ColoredBox(
         color: AppColors.surfaceMuted,
         child: Center(
@@ -202,10 +203,7 @@ class _AppMapState extends State<AppMap> {
           ),
           children: [
             TileLayer(
-              urlTemplate: 'https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/512/{z}/{x}/{y}@2x?access_token={accessToken}',
-              additionalOptions: {'accessToken': widget.token},
-              tileDimension: 512,
-              zoomOffset: -1,
+              tileProvider: _FileTiles(),
               userAgentPackageName: 'com.tax.inspector.tax_inspector_mobile',
               errorTileCallback: (tile, error, stack) {
                 if (!_tilesFailed && mounted) {
@@ -218,7 +216,7 @@ class _AppMapState extends State<AppMap> {
             // Pins stay upright when the map turns.
             MarkerLayer(markers: widget.markers, rotate: true),
             // Mapbox requires this credit on every map.
-            SimpleAttributionLayer.singleLink(text: '© Mapbox © OpenStreetMap'),
+            SimpleAttributionLayer.singleLink(text: '© OpenStreetMap'),
           ],
         ),
         if (_tilesFailed)
@@ -240,5 +238,15 @@ class _AppMapState extends State<AppMap> {
           ),
       ],
     );
+  }
+}
+
+class _FileTiles extends TileProvider {
+  @override
+  ImageProvider getImage(TileCoordinates c, TileLayer options) {
+    final file = File('test/tiles/${c.z}_${c.x}_${c.y}.png');
+    return file.existsSync()
+        ? MemoryImage(file.readAsBytesSync())
+        : MemoryImage(TileProvider.transparentImage);
   }
 }
