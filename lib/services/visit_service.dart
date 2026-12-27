@@ -7,6 +7,8 @@ import 'token_storage.dart';
 ///   GET   /visits            (20 per page, newest first)
 ///   GET   /visits/{visit}
 ///   POST  /visits/{visit}/start    latitude, longitude
+///   POST  /visits/{visit}/request-review
+///   POST  /visits/{visit}/resume
 class VisitService {
   VisitService(this.api, this.tokens);
   final ApiClient api;
@@ -46,6 +48,18 @@ class VisitService {
       body: {'latitude': latitude, 'longitude': longitude},
     );
     // The answer has no business or report, so read the visit again.
+    return visit(id);
+  }
+
+  /// Sends a started visit with its report to the supervisor.
+  Future<Visit> requestReview(int id) async {
+    await _call('POST', 'visits/$id/request-review');
+    return visit(id);
+  }
+
+  /// Opens a returned visit again, so its report can be fixed.
+  Future<Visit> resume(int id) async {
+    await _call('POST', 'visits/$id/resume');
     return visit(id);
   }
 

@@ -10,6 +10,7 @@ import 'widgets/app_map.dart';
 import 'widgets/common.dart';
 import 'widgets/info_list.dart';
 import 'widgets/layout.dart';
+import 'widgets/report_actions.dart';
 import 'widgets/state_views.dart';
 import 'widgets/status_badge.dart';
 
@@ -61,6 +62,9 @@ class _ReportScreenState extends State<ReportScreen> {
             child: _body(report),
           ),
         ),
+        bottomNavigationBar: ReportActions.isNeeded(c)
+            ? ReportActions(controller: c)
+            : null,
       );
     },
   );
@@ -83,6 +87,10 @@ class _ReportScreenState extends State<ReportScreen> {
     final wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.tablet;
     final first = [
       _document(report),
+      if (RejectionBanner.isNeeded(c.visit)) ...[
+        const SizedBox(height: AppSpacing.sm),
+        RejectionBanner(visit: c.visit),
+      ],
       ..._banners(),
       if (place != null) ...[
         const SizedBox(height: AppSpacing.lg),

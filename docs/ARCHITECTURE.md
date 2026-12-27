@@ -59,6 +59,9 @@ flowchart TD
   R -->|50 م أو أقل: ابدأ الزيارة| S[POST /visits/id/start]
   S --> C[POST /visits/id/report]
   C --> E[صور ومستندات: POST .../report/photos و documents]
+  E --> F[إرسال للمراجعة: POST /visits/id/request-review]
+  F -->|المشرف رجّعها not_correct| G[تصحيح المحضر: POST /visits/id/resume]
+  G --> E
 ```
 
 ## الطريق إلى المحل

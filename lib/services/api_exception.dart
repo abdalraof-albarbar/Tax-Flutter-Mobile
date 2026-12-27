@@ -17,6 +17,8 @@ class ApiException implements Exception {
       (403, _) => 'لا تملك صلاحية لتنفيذ هذا الإجراء.',
       (404, 'This visit has no report yet') => 'لا يوجد محضر لهذه الزيارة بعد.',
       (404, _) => 'العنصر غير موجود أو غير مسند إليك.',
+      (409, 'This visit has no report yet') =>
+        'أنشئ المحضر قبل إرسال الزيارة للمراجعة.',
       (409, 'This visit already has a report') =>
         'هذه الزيارة لديها محضر بالفعل.',
       (409, 'This visit cannot be started before its date') =>

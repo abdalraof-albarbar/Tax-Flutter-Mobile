@@ -58,6 +58,7 @@ class Visit {
     this.riskLevel,
     this.business,
     this.reportId,
+    this.rejectionReason,
   });
 
   final int id;
@@ -70,8 +71,14 @@ class Visit {
   /// Set when the visit already has a report (one report per visit at most).
   final int? reportId;
 
+  /// What the supervisor wrote when the visit was last returned.
+  final String? rejectionReason;
+
   bool get hasReport => reportId != null;
   bool get isStarted => status == VisitStatus.started;
+
+  /// The supervisor returned the report. It must be opened again to fix it.
+  bool get isReturned => status == VisitStatus.notCorrect;
   bool get isCompleted => status == VisitStatus.submitted;
   String get title => business?.name ?? 'محل رقم $taxNumber';
 
@@ -101,6 +108,7 @@ class Visit {
       reportId: report is Map && report['report_id'] is int
           ? report['report_id'] as int
           : null,
+      rejectionReason: json['rejection_reason'] as String?,
     );
   }
 }

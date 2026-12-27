@@ -10,6 +10,7 @@ import 'visit_route_screen.dart';
 import 'widgets/common.dart';
 import 'widgets/info_list.dart';
 import 'widgets/layout.dart';
+import 'widgets/report_actions.dart';
 import 'widgets/state_views.dart';
 import 'widgets/status_badge.dart';
 import 'widgets/visit_hero.dart';
@@ -90,6 +91,10 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
               ),
               child: WorkflowSteps(visit: c.visit),
             ),
+            if (RejectionBanner.isNeeded(c.visit)) ...[
+              const SizedBox(height: AppSpacing.sm),
+              RejectionBanner(visit: c.visit),
+            ],
             if (c.error != null) ...[
               const SizedBox(height: AppSpacing.sm),
               InfoBanner(
