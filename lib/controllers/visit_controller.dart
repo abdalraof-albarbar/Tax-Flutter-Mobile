@@ -47,6 +47,16 @@ class VisitController extends SafeNotifier {
 
   bool get isUploading => uploads.any((u) => !u.failed);
 
+  /// Why the report cannot be sent now, or null when it can. After sending,
+  /// the server accepts no more files, so none may be left behind.
+  String? get sendProblem {
+    if (isUploading) return 'انتظر حتى ينتهي رفع الملفات.';
+    if (uploads.isNotEmpty) {
+      return 'لم تُرفع بعض الملفات. أعد رفعها أو احذفها قبل الإرسال.';
+    }
+    return null;
+  }
+
   /// The same limits as the server (InspectorReportController): photos are
   /// jpg/png, documents pdf/jpg/png, up to 5 MB. Returns null when fine.
   static String? fileProblem(String name, int bytes, {required bool isPhoto}) {
@@ -101,6 +111,18 @@ class VisitController extends SafeNotifier {
       visit = await visits.visit(visit.id);
       report = await reports.report(visit.id);
     });
+  }
+
+  /// Sends the report to the supervisor. Returns true on success.
+  Future<bool> sendForReview() async {
+    if (busy || sendProblem != null) return false;
+    return _busy(() async => visit = await visits.requestReview(visit.id));
+  }
+
+  /// Opens a returned visit again. Returns true on success.
+  Future<bool> reopen() async {
+    if (busy) return false;
+    return _busy(() async => visit = await visits.resume(visit.id));
   }
 
   /// Uploads files one by one. Failed files stay in [uploads] for a retry.
