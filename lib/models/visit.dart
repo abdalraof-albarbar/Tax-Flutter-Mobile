@@ -58,6 +58,7 @@ class Visit {
     this.riskLevel,
     this.business,
     this.reportId,
+    this.startMeters,
   });
 
   final int id;
@@ -69,6 +70,10 @@ class Visit {
 
   /// Set when the visit already has a report (one report per visit at most).
   final int? reportId;
+
+  /// How near the business the server wants the inspector to start the visit.
+  /// Null when the server does not send it.
+  final double? startMeters;
 
   bool get hasReport => reportId != null;
   bool get isStarted => status == VisitStatus.started;
@@ -87,6 +92,10 @@ class Visit {
     }
     final business = json['business'];
     final report = json['report'];
+    final startMeters = json['start_radius_meters'];
+    if (startMeters is! num?) {
+      throw const FormatException('مسافة البدء الواردة من الخادم غير صالحة.');
+    }
     return Visit(
       id: json['visit_id'] as int,
       date: date,
@@ -101,6 +110,7 @@ class Visit {
       reportId: report is Map && report['report_id'] is int
           ? report['report_id'] as int
           : null,
+      startMeters: startMeters?.toDouble(),
     );
   }
 }

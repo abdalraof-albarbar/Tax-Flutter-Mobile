@@ -16,19 +16,22 @@ import 'package:tax_inspector_mobile/services/visit_service.dart';
 import 'package:tax_inspector_mobile/view/theme.dart';
 import 'package:tax_inspector_mobile/view/visit_route_screen.dart';
 
-import 'route_test.dart' show FakeLocation, business, roadJson;
+import 'route_test.dart' show FakeLocation, FakeScreen, business, roadJson;
 import 'support/fakes.dart';
 import 'visits_test.dart' show visitJson;
 
 /// What happens to the route screen when the GPS or the network misbehaves.
 void main() {
   late FakeLocation phone;
+  late FakeScreen screen;
   late int requests;
   Exception? networkError;
 
   RouteController controller() => RouteController(
     business: business,
+    startMeters: 50,
     location: LocationController(phone),
+    screen: screen,
     directions: DirectionsService(
       token: 'pk.test',
       client: MockClient((_) async {
@@ -41,6 +44,7 @@ void main() {
 
   setUp(() {
     phone = FakeLocation();
+    screen = FakeScreen();
     requests = 0;
     networkError = null;
   });
@@ -135,12 +139,14 @@ void main() {
     phone.moveTo(north: 10);
     await tester.pumpAndSettle();
     expect(find.text('ابدأ الزيارة'), findsOneWidget);
+    expect(screen.isOn, isTrue);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     expect(phone.stream.hasListener, isTrue);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     expect(phone.stream.hasListener, isFalse);
+    expect(screen.isOn, isFalse);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);

@@ -8,35 +8,47 @@ import '../models/visit_route.dart';
 import '../services/api_exception.dart';
 import '../services/directions_service.dart';
 import '../services/location_service.dart';
+import '../services/screen_service.dart';
 import 'location_controller.dart';
 import 'safe_notifier.dart';
 
-/// Follows the inspector to the business: the position, the way and whether
-/// the visit can be started here.
+/// Leads the inspector to the business: the position, the way, the next turn
+/// and whether the visit can be started here.
 class RouteController extends SafeNotifier {
   RouteController({
     required this.business,
+    required this.startMeters,
     required this.location,
     required this.directions,
+    required this.screen,
   });
-
-  /// The inspector must be this close to the business to start the visit.
-  static const startMeters = 50.0;
 
   /// A new way is requested only after leaving the line by this much.
   static const offRouteMeters = 60.0;
 
   /// Null when the server has no place for this business.
   final LatLng? business;
+
+  /// The inspector must be this close to the business to start the visit.
+  /// Null when the server does not send it: then only the server checks.
+  final double? startMeters;
   final LocationController location;
   final DirectionsService directions;
+  final ScreenService screen;
 
   GpsFix? fix;
+
+  /// The last known direction of movement. It stays while standing at a light.
+  double? heading;
   String? locationError;
 
   /// Where the inspector was when the way was asked.
   LatLng? routeStart;
   VisitRoute? route;
+
+  /// How much of [route] is behind the inspector, in meters.
+  double metersDone = 0;
+  double _metersOffRoute = 0;
   bool loadingRoute = false;
   String? routeError;
 
@@ -51,14 +63,22 @@ class RouteController extends SafeNotifier {
     return metersBetween(fix!.point, business!);
   }
 
-  bool get isNear => metersLeft != null && metersLeft! <= startMeters;
+  bool get isNear {
+    if (metersLeft == null || startMeters == null) return false;
+    return metersLeft! <= startMeters!;
+  }
+
+  /// False when the server sent too little to measure the distance here.
+  bool get canCheckDistance => business != null && startMeters != null;
+
+  RouteStep? get nextStep => route?.nextStep(metersDone);
 
   /// Why the visit cannot be started now, or null when it can.
   String? get startProblem {
     if (fix == null) return 'لم يُحدد موقعك بعد.';
     if (fix!.problem != null) return fix!.problem;
-    if (business != null && !isNear) {
-      return 'اقترب من المحل حتى ${startMeters.round()} م لبدء الزيارة.';
+    if (canCheckDistance && !isNear) {
+      return 'اقترب من المحل حتى ${startMeters!.round()} م لبدء الزيارة.';
     }
     return null;
   }
@@ -82,12 +102,14 @@ class RouteController extends SafeNotifier {
       _onFix,
       onError: _onLocationError,
     );
+    screen.keepOn(true);
   }
 
   /// Stops the GPS. The last position is dropped, because the inspector can
   /// move while nothing is read.
   void stop() {
     _watchNumber++;
+    if (_positions != null) screen.keepOn(false);
     _positions?.cancel();
     _positions = null;
     fix = null;
@@ -112,6 +134,8 @@ class RouteController extends SafeNotifier {
     notifyListeners();
     try {
       route = await directions.route(from, to);
+      metersDone = 0;
+      _metersOffRoute = 0;
     } on ApiException catch (error) {
       routeError = error.message;
     } catch (error) {
@@ -126,8 +150,18 @@ class RouteController extends SafeNotifier {
   void _onFix(GpsFix newFix) {
     fix = newFix;
     locationError = null;
+    if (newFix.problem == null) _follow(newFix);
     notifyListeners();
     if (_needsRoute(newFix.point)) loadRoute();
+  }
+
+  /// Moves the inspector along the way.
+  void _follow(GpsFix fix) {
+    heading = fix.heading ?? heading;
+    if (route == null) return;
+    final place = placeOnPath(fix.point, route!.points, lastAlong: metersDone);
+    metersDone = place.along;
+    _metersOffRoute = place.away;
   }
 
   void _onLocationError(Object error) {
@@ -145,7 +179,7 @@ class RouteController extends SafeNotifier {
     if (routeStart == null) return true;
     if (route == null) return false;
     final hasMoved = metersBetween(me, routeStart!) > offRouteMeters;
-    return hasMoved && metersToPath(me, route!.points) > offRouteMeters;
+    return hasMoved && _metersOffRoute > offRouteMeters;
   }
 
   @override

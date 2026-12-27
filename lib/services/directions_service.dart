@@ -28,11 +28,14 @@ class DirectionsService {
     // Mapbox wants the longitude first.
     final points =
         '${from.longitude},${from.latitude};${to.longitude},${to.latitude}';
-    final url = Uri.https(
-      'api.mapbox.com',
-      '/directions/v5/mapbox/driving/$points',
-      {'geometries': 'geojson', 'overview': 'full', 'access_token': token},
-    );
+    final url =
+        Uri.https('api.mapbox.com', '/directions/v5/mapbox/driving/$points', {
+          'geometries': 'geojson',
+          'overview': 'full',
+          'steps': 'true',
+          'language': 'ar',
+          'access_token': token,
+        });
     final response = await _get(url);
     if (response.statusCode != 200) {
       debugPrint('Mapbox directions answered ${response.statusCode}');

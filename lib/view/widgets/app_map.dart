@@ -92,6 +92,9 @@ class PointMap extends StatelessWidget {
   );
 }
 
+/// A place on the map and the direction that is up on the screen.
+typedef MapSpot = ({LatLng point, double heading});
+
 /// Mapbox streets map with markers, circles and lines.
 class AppMap extends StatefulWidget {
   const AppMap({
@@ -102,6 +105,9 @@ class AppMap extends StatefulWidget {
     this.circles = const [],
     this.lines = const [],
     this.fit = const [],
+    this.follow,
+    this.onDrag,
+    this.token = mapboxToken,
   });
   final LatLng center;
   final double zoom;
@@ -111,6 +117,13 @@ class AppMap extends StatefulWidget {
 
   /// Points the map must show. The map moves when they change.
   final List<LatLng> fit;
+
+  /// The map stays on this place and turns with it. It wins over [fit].
+  final MapSpot? follow;
+
+  /// Called when a finger moves the map.
+  final VoidCallback? onDrag;
+  final String token;
 
   @override
   State<AppMap> createState() => _AppMapState();
@@ -123,10 +136,11 @@ class _AppMapState extends State<AppMap> {
   @override
   void didUpdateWidget(AppMap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (listEquals(oldWidget.fit, widget.fit)) return;
+    final sameFit = listEquals(oldWidget.fit, widget.fit);
+    if (sameFit && oldWidget.follow == widget.follow) return;
     // The map cannot move while widgets are building.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _showFit();
+      if (mounted) _moveCamera();
     });
   }
 
@@ -136,13 +150,21 @@ class _AppMapState extends State<AppMap> {
     super.dispose();
   }
 
-  void _showFit() {
+  void _moveCamera() {
     // Without a token there is no map to move.
-    if (widget.fit.isEmpty || mapboxToken.isEmpty) return;
+    if (widget.token.isEmpty) return;
+    final spot = widget.follow;
+    if (spot != null) {
+      _map.moveAndRotate(spot.point, widget.zoom, -spot.heading);
+      return;
+    }
+    if (widget.fit.isEmpty) return;
+    _map.rotate(0);
     _map.fitCamera(
       CameraFit.coordinates(
         coordinates: widget.fit,
-        padding: const EdgeInsets.all(AppSpacing.xxl),
+        // Room for the turn banner on top and the button at the bottom.
+        padding: const EdgeInsets.fromLTRB(32, 112, 32, 88),
         maxZoom: 17,
       ),
     );
@@ -150,7 +172,7 @@ class _AppMapState extends State<AppMap> {
 
   @override
   Widget build(BuildContext context) {
-    if (mapboxToken.isEmpty) {
+    if (widget.token.isEmpty) {
       return const ColoredBox(
         color: AppColors.surfaceMuted,
         child: Center(
@@ -173,12 +195,15 @@ class _AppMapState extends State<AppMap> {
           options: MapOptions(
             initialCenter: widget.center,
             initialZoom: widget.zoom,
-            onMapReady: _showFit,
+            onMapReady: _moveCamera,
+            onPositionChanged: (camera, hasGesture) {
+              if (hasGesture) widget.onDrag?.call();
+            },
           ),
           children: [
             TileLayer(
               urlTemplate: 'https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/512/{z}/{x}/{y}@2x?access_token={accessToken}',
-              additionalOptions: const {'accessToken': mapboxToken},
+              additionalOptions: {'accessToken': widget.token},
               tileDimension: 512,
               zoomOffset: -1,
               userAgentPackageName: 'com.tax.inspector.tax_inspector_mobile',
@@ -190,7 +215,8 @@ class _AppMapState extends State<AppMap> {
             ),
             CircleLayer(circles: widget.circles),
             if (widget.lines.isNotEmpty) PolylineLayer(polylines: widget.lines),
-            MarkerLayer(markers: widget.markers),
+            // Pins stay upright when the map turns.
+            MarkerLayer(markers: widget.markers, rotate: true),
             // Mapbox requires this credit on every map.
             SimpleAttributionLayer.singleLink(text: '© Mapbox © OpenStreetMap'),
           ],
