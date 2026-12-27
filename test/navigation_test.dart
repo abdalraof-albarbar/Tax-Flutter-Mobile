@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,6 +17,7 @@ import 'package:tax_inspector_mobile/view/widgets/navigation_map.dart';
 import 'package:tax_inspector_mobile/view/widgets/turn_banner.dart';
 
 import 'route_test.dart' show FakeLocation, FakeScreen, business, roadJson;
+import 'support/fakes.dart';
 import 'visits_test.dart' show visitJson;
 
 /// Following the inspector on the way, as delivery apps do.
@@ -31,7 +31,7 @@ void main() {
     screen: FakeScreen(),
     directions: DirectionsService(
       token: 'pk.test',
-      client: MockClient((_) async => http.Response(roadJson(), 200)),
+      client: MockClient((_) async => utf8Response(roadJson(), 200)),
     ),
   );
 

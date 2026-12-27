@@ -129,7 +129,7 @@ void main() {
   setUp(() {
     phone = FakeLocation();
     requests = [];
-    answer = http.Response(roadJson(), 200);
+    answer = utf8Response(roadJson(), 200);
   });
 
   test('the way is asked from Mapbox with the longitude first', () async {
@@ -220,7 +220,7 @@ void main() {
     expect(route.routeError, contains('401'));
     expect(requests, hasLength(1));
 
-    answer = http.Response(roadJson(), 200);
+    answer = utf8Response(roadJson(), 200);
     await route.loadRoute();
     expect(route.routeError, isNull);
     expect(route.route, isNotNull);
@@ -296,7 +296,7 @@ void main() {
 
   testWidgets('the whole way is shown on request', (tester) async {
     // A road that leaves the box between the inspector and the business.
-    answer = http.Response(
+    answer = utf8Response(
       roadJson().replaceFirst(
         '"coordinates":[',
         '"coordinates":[[${business.longitude - 0.05},${business.latitude}],',

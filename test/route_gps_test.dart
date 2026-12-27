@@ -37,7 +37,7 @@ void main() {
       client: MockClient((_) async {
         requests++;
         if (networkError != null) throw networkError!;
-        return http.Response(roadJson(), 200);
+        return utf8Response(roadJson(), 200);
       }),
     ),
   );
