@@ -72,7 +72,7 @@ class WorkflowSteps extends StatelessWidget {
     color: hidden
         ? Colors.transparent
         : done
-        ? AppColors.primary
+        ? AppColors.success
         : AppColors.border,
   );
 
@@ -81,27 +81,26 @@ class WorkflowSteps extends StatelessWidget {
     final active = i == current;
     return AnimatedContainer(
       duration: AppMotion.of(context, AppMotion.normal),
-      width: 28,
-      height: 28,
+      width: 32,
+      height: 32,
+      // Done is green, the current step is filled, the rest wait in gray.
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: done
-            ? AppColors.primary
+            ? AppColors.success
             : active
-            ? AppColors.tint(AppColors.primary)
-            : AppColors.surface,
-        border: Border.all(
-          color: done || active ? AppColors.primary : AppColors.border,
-          width: 1.5,
-        ),
+            ? AppColors.primary
+            : AppColors.surfaceMuted,
       ),
       alignment: Alignment.center,
       child: done
-          ? const Icon(Icons.check_rounded, size: 16, color: Colors.white)
+          ? const Icon(Icons.check_rounded, size: 18, color: Colors.white)
           : Text(
               '${i + 1}',
+              textScaler: TextScaler.noScaling,
               style: AppTypography.labelSmall.copyWith(
-                color: active ? AppColors.primary : AppColors.textMuted,
+                color: active ? Colors.white : AppColors.textMuted,
+                fontWeight: FontWeight.w600,
               ),
             ),
     );

@@ -35,11 +35,19 @@ const _months = [
   'ديسمبر',
 ];
 
-/// The name of the month, or "12/2025" for a date in another year.
-String formatMonth(DateTime date, {DateTime? now}) =>
-    date.year == (now ?? DateTime.now()).year
-    ? _months[date.month - 1]
-    : '${date.month}/${date.year}';
+const _weekdays = [
+  'الاثنين',
+  'الثلاثاء',
+  'الأربعاء',
+  'الخميس',
+  'الجمعة',
+  'السبت',
+  'الأحد',
+];
+
+/// الاثنين، 21 ديسمبر
+String formatLongDate(DateTime date) =>
+    '${_weekdays[date.weekday - 1]}، ${date.day} ${_months[date.month - 1]}';
 
 /// 14:05
 String formatTime(DateTime time) => '${_two(time.hour)}:${_two(time.minute)}';

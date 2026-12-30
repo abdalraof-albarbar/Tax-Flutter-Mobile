@@ -1,47 +1,48 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Brand colors: shades of blue, from the "Government Portal" palette of the
-/// ui-ux-pro-max skill. Screens use these names, never hex values.
+/// The palette: navy and blue on a cool gray page, with a small brass detail
+/// on dark surfaces. Screens use these names, never hex values.
 /// Every text color is at least 4.5:1 on the surfaces it is used on, so it
 /// can be read outdoors (checked in test/accessibility_test.dart).
 class AppColors {
-  static const primary = Color(0xFF1E40AF);
+  /// Buttons, links and the selected tab.
+  static const primary = Color(0xFF0F4C81);
 
-  /// Navy, for small dark surfaces such as messages and tooltips.
-  static const secondary = Color(0xFF172554);
+  /// Navy: the page headers, messages and tooltips.
+  static const secondary = Color(0xFF0B2545);
 
-  /// Light blue details on [primary] and [secondary].
-  static const accent = Color(0xFF93C5FD);
-  static const background = Color(0xFFEFF6FF);
+  /// Brass details on [primary] and [secondary]. Never on white.
+  static const accent = Color(0xFFE2C07A);
+  static const background = Color(0xFFF4F6F9);
   static const surface = Color(0xFFFFFFFF);
 
   /// Quiet fill for skeletons, image placeholders and disabled buttons.
-  static const surfaceMuted = Color(0xFFE1ECFA);
-  static const text = Color(0xFF0F1E45);
-  static const textMuted = Color(0xFF475569);
+  static const surfaceMuted = Color(0xFFEBEFF4);
+  static const text = Color(0xFF0F1B2D);
+  static const textMuted = Color(0xFF546173);
 
   /// Muted and warning text on [primary] and [secondary].
-  static const onDarkMuted = Color(0xFFDBEAFE);
+  static const onDarkMuted = Color(0xFFC9D6E6);
   static const onDarkWarning = Color(0xFFFBBF24);
 
   /// Quiet lines around cards and between rows.
-  static const border = Color(0xFFD3E3FA);
+  static const border = Color(0xFFE3E8EF);
 
   /// Border of text fields: visible enough (3:1) to show where to tap.
-  static const inputBorder = Color(0xFF6B84AD);
+  static const inputBorder = Color(0xFF7F8DA1);
 
-  /// "Ready" and "accepted" are blue too; amber means waiting or a warning,
+  /// Green is done or ready, blue in progress, amber waiting or a warning,
   /// red a problem.
-  static const success = Color(0xFF0A5FC2);
-  static const info = Color(0xFF1D4ED8);
-  static const warning = Color(0xFFA34A08);
-  static const danger = Color(0xFFB91C1C);
+  static const success = Color(0xFF0A6B4A);
+  static const info = Color(0xFF1F63C6);
+  static const warning = Color(0xFF8F5200);
+  static const danger = Color(0xFFB3261E);
 
   /// A light tint of [color] for icon backgrounds and badges.
   static Color tint(Color color) => color.withValues(alpha: 0.08);
 
-  /// The same tint on white, for pills and banners placed directly on the
-  /// blue page [background], where a see-through tint looks gray.
+  /// The same tint on white, for pills and banners that are not on a card.
   static Color tintOnWhite(Color color) =>
       Color.alphaBlend(tint(color), surface);
 }
@@ -63,24 +64,32 @@ class AppSpacing {
 }
 
 class AppRadius {
-  static const sm = 8.0;
+  static const sm = 10.0;
   static const md = 14.0;
-  static const lg = 18.0;
+  static const lg = 20.0;
+  static const xl = 28.0;
   static const pill = 999.0;
 
   static const card = BorderRadius.all(Radius.circular(lg));
   static const control = BorderRadius.all(Radius.circular(md));
-  static const sheet = BorderRadius.vertical(top: Radius.circular(28));
+
+  /// Things attached to the bottom of the screen (sheets, action bars).
+  static const sheet = BorderRadius.vertical(top: Radius.circular(xl));
+
+  /// The navy header at the top of a page.
+  static const header = BorderRadius.vertical(bottom: Radius.circular(xl));
 }
 
-/// Cards are flat with a thin border. Shadows are kept for things that float
-/// above other content (map overlays, the bottom action bar).
+/// Soft navy shadows: a card barely lifts, floating things a little more.
 class AppShadows {
+  static const card = [
+    BoxShadow(color: Color(0x0A0B2545), blurRadius: 16, offset: Offset(0, 4)),
+  ];
   static const floating = [
-    BoxShadow(color: Color(0x140F172A), blurRadius: 16, offset: Offset(0, 4)),
+    BoxShadow(color: Color(0x1F0B2545), blurRadius: 24, offset: Offset(0, 8)),
   ];
   static const bar = [
-    BoxShadow(color: Color(0x0D0F172A), blurRadius: 12, offset: Offset(0, -2)),
+    BoxShadow(color: Color(0x120B2545), blurRadius: 20, offset: Offset(0, -4)),
   ];
 }
 
@@ -111,9 +120,31 @@ class AppIconSize {
   static const lg = 24.0;
 }
 
-/// The white card shape used by every content block: flat, 1px border.
+/// Colors of the phone's status and navigation bars.
+class AppSystemBars {
+  /// Dark icons, for light pages.
+  static const light = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
+    systemNavigationBarColor: AppColors.background,
+    systemNavigationBarIconBrightness: Brightness.dark,
+  );
+
+  /// White icons over a navy header; the bottom of the page is still light.
+  static const onBrand = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+    systemNavigationBarColor: AppColors.background,
+    systemNavigationBarIconBrightness: Brightness.dark,
+  );
+}
+
+/// The white card shape used by every content block.
 BoxDecoration cardDecoration({Color? color, Color? border}) => BoxDecoration(
   color: color ?? AppColors.surface,
   borderRadius: AppRadius.card,
   border: Border.all(color: border ?? AppColors.border),
+  boxShadow: AppShadows.card,
 );

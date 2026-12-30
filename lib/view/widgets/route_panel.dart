@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../controllers/route_controller.dart';
 import '../format.dart';
 import '../theme.dart';
+import 'app_button.dart';
 import 'common.dart';
 import 'layout.dart';
 import 'state_views.dart';
@@ -30,8 +31,19 @@ class RoutePanel extends StatelessWidget {
       children: [
         _distance(),
         ..._problems(),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.md),
         _action(),
+        // Why there is no start button yet, when nothing else says it.
+        if (route.fix != null &&
+            route.fix!.problem == null &&
+            route.startProblem != null) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            route.startProblem!,
+            textAlign: TextAlign.center,
+            style: AppTypography.caption,
+          ),
+        ],
       ],
     ),
   );
@@ -45,13 +57,14 @@ class RoutePanel extends StatelessWidget {
               ? Icons.where_to_vote_outlined
               : Icons.directions_car_outlined,
           color: route.isNear ? AppColors.success : AppColors.primary,
+          size: 52,
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: AppTypography.titleMedium),
+              Text(title, style: AppTypography.titleLarge),
               Text(detail, style: AppTypography.caption),
             ],
           ),
@@ -125,18 +138,18 @@ class RoutePanel extends StatelessWidget {
 
   Widget _action() {
     if (route.startProblem == null) {
-      return FilledButton.icon(
-        onPressed: starting ? null : onStart,
-        icon: starting
-            ? const ButtonSpinner()
-            : const Icon(Icons.play_arrow_rounded),
-        label: const Text('ابدأ الزيارة'),
+      return AppButton(
+        label: 'ابدأ الزيارة',
+        icon: Icons.play_arrow_rounded,
+        loading: starting,
+        onPressed: onStart,
       );
     }
-    return OutlinedButton.icon(
+    return AppButton(
+      label: 'تحديث الموقع',
+      icon: Icons.my_location_rounded,
+      kind: AppButtonKind.secondary,
       onPressed: route.watch,
-      icon: const Icon(Icons.my_location_rounded),
-      label: const Text('تحديث الموقع'),
     );
   }
 }

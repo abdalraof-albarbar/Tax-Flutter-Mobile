@@ -39,14 +39,18 @@ flowchart LR
 | `controllers/location_controller.dart` | جاهزية الموقع (الإذن وخدمة GPS) |
 | `models/geo.dart` | حساب المسافة بين نقطتين، وبين نقطة وخط الطريق |
 | `view/app.dart` | يختار الشاشة حسب الحالة |
-| `view/main_shell.dart` | الشريط السفلي: الرئيسية، المهام، المحاضر، حسابي |
+| `view/main_shell.dart` | الأقسام الأربعة: الرئيسية، المهام، المحاضر، حسابي (شريط سفلي على الهاتف، وجانبي على الشاشات العريضة) |
 | `view/theme.dart` | نظام التصميم: يصدّر الملفات الثلاثة التالية |
-| `view/theme/tokens.dart` | الألوان بدرجات الأزرق (`AppColors`)، المسافات 4–40 (`AppSpacing`)، الزوايا، الظلال، مدد الحركة (تُلغى عند تقليل الحركة)، نقاط التجاوب |
-| `view/theme/typography.dart` | سلّم الخطوط (`AppTypography`) بخط Noto Sans Arabic |
+| `view/theme/tokens.dart` | الألوان (`AppColors`): كحلي للرؤوس، أزرق للأزرار، وألوان الحالات، المسافات 4–40 (`AppSpacing`)، الزوايا، الظلال، مدد الحركة (تُلغى عند تقليل الحركة)، نقاط التجاوب |
+| `view/theme/typography.dart` | سلّم الخطوط (`AppTypography`) بخط IBM Plex Sans Arabic |
 | `view/theme/app_theme.dart` | ثيم Material 3 المبني من القيم السابقة |
 | `view/widgets/` | قطع مشتركة: بطاقات، شارة الحالة، حالات التحميل والخطأ، الخريطة |
+| `view/widgets/app_bottom_nav_bar.dart` | الشريط السفلي العائم، والعدد على الأيقونة: المهام الجديدة والمحاضر اللي تحتاج تصحيح |
+| `view/widgets/app_button.dart` | `AppButton`: رئيسي وثانوي وخطر، مع حالة التحميل |
+| `view/widgets/app_text_field.dart` | `AppTextField`: خانة واسمها ظاهر فوقها |
+| `view/widgets/brand.dart` | الخلفية الكحلية بزخرفة الأوراق الرسمية، وشعار التطبيق، والصفحات اللي تبدا بيها |
 | `view/widgets/layout.dart` | عرض المحتوى على الأجهزة اللوحية، شريط الإجراء السفلي، انتقال ناعم بين الحالات |
-| `view/widgets/visit_hero.dart` | البطاقة الزرقاء للزيارة أعلى تفاصيل المهمة |
+| `view/widgets/visit_hero.dart` | بطاقة الزيارة أعلى تفاصيل المهمة: الاسم والحالة وخطوات العمل |
 | `view/widgets/info_list.dart` | صفوف "الاسم والقيمة" في الحساب والتفاصيل والمحضر |
 | `view/widgets/workflow_steps.dart` | خطوات الزيارة: بدء الزيارة ← تعبئة المحضر ← المراجعة |
 

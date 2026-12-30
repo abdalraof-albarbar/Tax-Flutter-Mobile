@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../controllers/session.dart';
 import '../models/visit.dart';
 import 'navigation.dart';
+import 'theme.dart';
 import 'widgets/filtered_visit_list.dart';
 
 /// "المهام": every visit assigned to the inspector.
@@ -33,7 +34,7 @@ class VisitsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('المهام'), shape: const Border()),
+    appBar: AppBar(title: const Text('المهام', style: AppTypography.headline)),
     body: FilteredVisitList(
       controller: session.visits,
       source: () => session.visits.visits,

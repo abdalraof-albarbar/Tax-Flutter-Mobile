@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../controllers/visits_controller.dart';
 import '../../models/visit.dart';
 import '../theme.dart';
+import 'app_text_field.dart';
 import 'layout.dart';
 import 'state_views.dart';
 import 'visit_card.dart';
@@ -44,6 +45,18 @@ class FilteredVisitList extends StatefulWidget {
 class _FilteredVisitListState extends State<FilteredVisitList> {
   late int _filter = widget.initialFilter;
   final _search = TextEditingController();
+  final _selectedChip = GlobalKey();
+
+  /// A filter chosen before opening can be outside the row of chips.
+  @override
+  void initState() {
+    super.initState();
+    if (_filter == 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final chip = _selectedChip.currentContext;
+      if (chip != null) Scrollable.ensureVisible(chip, alignment: 0.5);
+    });
+  }
 
   @override
   void dispose() {
@@ -70,28 +83,14 @@ class _FilteredVisitListState extends State<FilteredVisitList> {
       final visible = all.where(filter.test).toList();
       return Column(
         children: [
-          // One white block with the title bar above it.
-          Container(
-            decoration: const BoxDecoration(
-              color: AppColors.surface,
-              border: Border(bottom: BorderSide(color: AppColors.border)),
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: pageSide(context),
+              vertical: AppSpacing.xs,
             ),
-            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: pagePadding(
-                    context,
-                    top: AppSpacing.xxs,
-                    bottom: AppSpacing.xs,
-                  ),
-                  child: _searchField(),
-                ),
-                _chips(all),
-              ],
-            ),
+            child: _searchField(),
           ),
+          _chips(all),
           Expanded(
             child: RefreshIndicator(
               onRefresh: widget.controller.load,
@@ -103,28 +102,24 @@ class _FilteredVisitListState extends State<FilteredVisitList> {
     },
   );
 
-  Widget _searchField() => TextField(
+  Widget _searchField() => AppTextField(
     controller: _search,
-    onChanged: (_) => setState(() {}),
+    hint: 'ابحث باسم المحل أو الرقم الضريبي أو الرقم',
+    icon: Icons.search_rounded,
     textInputAction: TextInputAction.search,
-    onTapOutside: (_) => FocusScope.of(context).unfocus(),
-    decoration: InputDecoration(
-      hintText: 'ابحث باسم المحل أو الرقم الضريبي أو الرقم',
-      prefixIcon: const Icon(Icons.search_rounded),
-      isDense: true,
-      suffixIcon: _search.text.isEmpty
-          ? null
-          : IconButton(
-              tooltip: 'مسح البحث',
-              icon: const Icon(Icons.close_rounded),
-              onPressed: () => setState(_search.clear),
-            ),
-    ),
+    onChanged: (_) => setState(() {}),
+    suffix: _search.text.isEmpty
+        ? null
+        : IconButton(
+            tooltip: 'مسح البحث',
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () => setState(_search.clear),
+          ),
   );
 
   /// Phones scroll the chips sideways; wide screens show them all.
   Widget _chips(List<Visit> searched) {
-    final side = pagePadding(context).left;
+    final side = pageSide(context);
     final chips = [
       for (var i = 0; i < widget.filters.length; i++) _chip(i, searched),
     ];
@@ -160,16 +155,17 @@ class _FilteredVisitListState extends State<FilteredVisitList> {
     final f = widget.filters[i];
     final count = searched.where(f.test).length;
     return ChoiceChip(
+      key: on ? _selectedChip : null,
       selected: on,
       onSelected: (_) => setState(() => _filter = i),
       side: BorderSide(color: on ? AppColors.primary : AppColors.border),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
       labelPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxs),
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(f.label),
-          const SizedBox(width: AppSpacing.xxs),
+          const SizedBox(width: 6),
           Text(
             '$count',
             style: TextStyle(

@@ -8,6 +8,7 @@ import 'format.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
 import 'widgets/evidence_tiles.dart';
+import 'widgets/home_cards.dart';
 
 /// Photos and documents of a report, with picking and uploading.
 class EvidenceSection extends StatelessWidget {
@@ -50,9 +51,9 @@ class EvidenceSection extends StatelessWidget {
                   ),
                 ),
         ),
-        SectionTitle('الصور (${report.photos.length})'),
+        SectionTitle('الصور', count: report.photos.length),
         if (report.photos.isEmpty && !c.canEdit)
-          const _None('لا توجد صور مرفقة.')
+          const _None(Icons.image_outlined, 'لا توجد صور مرفقة.')
         else
           LayoutBuilder(
             builder: (context, box) => GridView.count(
@@ -79,9 +80,9 @@ class EvidenceSection extends StatelessWidget {
             ),
           ),
         const SizedBox(height: AppSpacing.lg),
-        SectionTitle('المستندات (${report.documents.length})'),
+        SectionTitle('المستندات', count: report.documents.length),
         if (report.documents.isEmpty && !c.canEdit)
-          const _None('لا توجد مستندات مرفقة.')
+          const _None(Icons.description_outlined, 'لا توجد مستندات مرفقة.')
         else
           AppCard(
             padding: EdgeInsets.zero,
@@ -105,9 +106,9 @@ class EvidenceSection extends StatelessWidget {
                   if (report.documents.isNotEmpty) const Divider(),
                   ListTile(
                     onTap: () => _pickDocuments(context),
-                    leading: const Icon(
-                      Icons.upload_file_rounded,
-                      color: AppColors.primary,
+                    leading: const IconTile(
+                      icon: Icons.upload_file_rounded,
+                      size: 40,
                     ),
                     title: const Text(
                       'إضافة مستند (PDF أو صورة)',
@@ -142,13 +143,13 @@ class EvidenceSection extends StatelessWidget {
                 padding: EdgeInsets.only(bottom: AppSpacing.sm),
                 child: Text('إضافة صورة', style: AppTypography.titleLarge),
               ),
-              _SourceOption(
+              LinkRow(
                 icon: Icons.photo_camera_outlined,
                 title: 'التقاط صورة بالكاميرا',
                 onTap: () => Navigator.pop(context, ImageSource.camera),
               ),
               const SizedBox(height: AppSpacing.xs),
-              _SourceOption(
+              LinkRow(
                 icon: Icons.photo_library_outlined,
                 title: 'اختيار من المعرض',
                 subtitle: 'يمكن اختيار أكثر من صورة',
@@ -230,6 +231,7 @@ class EvidenceSection extends StatelessWidget {
           appBar: AppBar(
             backgroundColor: Colors.black,
             foregroundColor: Colors.white,
+            systemOverlayStyle: AppSystemBars.onBrand,
             title: Text(
               file.fileName,
               textDirection: TextDirection.ltr,
@@ -250,45 +252,17 @@ class EvidenceSection extends StatelessWidget {
 }
 
 class _None extends StatelessWidget {
-  const _None(this.text);
+  const _None(this.icon, this.text);
+  final IconData icon;
   final String text;
 
   @override
-  Widget build(BuildContext context) =>
-      Text(text, style: AppTypography.bodyMuted);
-}
-
-/// One choice in the "add photo" sheet.
-class _SourceOption extends StatelessWidget {
-  const _SourceOption({
-    required this.icon,
-    required this.title,
-    required this.onTap,
-    this.subtitle,
-  });
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final VoidCallback onTap;
-
-  @override
   Widget build(BuildContext context) => AppCard(
-    onTap: onTap,
-    padding: const EdgeInsets.all(AppSpacing.sm),
     child: Row(
       children: [
-        IconTile(icon: icon),
+        IconTile(icon: icon, color: AppColors.textMuted, size: 40),
         const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: AppTypography.titleSmall),
-              if (subtitle != null)
-                Text(subtitle!, style: AppTypography.caption),
-            ],
-          ),
-        ),
+        Expanded(child: Text(text, style: AppTypography.bodyMuted)),
       ],
     ),
   );

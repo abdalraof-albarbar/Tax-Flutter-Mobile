@@ -7,13 +7,14 @@ import 'format.dart';
 import 'report_screen.dart';
 import 'theme.dart';
 import 'visit_route_screen.dart';
+import 'widgets/app_button.dart';
 import 'widgets/common.dart';
+import 'widgets/home_cards.dart';
 import 'widgets/info_list.dart';
 import 'widgets/layout.dart';
 import 'widgets/state_views.dart';
 import 'widgets/status_badge.dart';
 import 'widgets/visit_hero.dart';
-import 'widgets/workflow_steps.dart';
 
 /// Details of one visit (task) and the next step the inspector can take.
 class VisitDetailsScreen extends StatefulWidget {
@@ -77,19 +78,9 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
       body: RefreshIndicator(
         onRefresh: c.load,
         child: ListView(
-          padding: pagePadding(context),
+          padding: pagePadding(context, top: AppSpacing.xs),
           children: [
             VisitHero(visit: c.visit),
-            const SizedBox(height: AppSpacing.sm),
-            AppCard(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xs,
-                AppSpacing.md,
-                AppSpacing.xs,
-                AppSpacing.sm,
-              ),
-              child: WorkflowSteps(visit: c.visit),
-            ),
             if (c.error != null) ...[
               const SizedBox(height: AppSpacing.sm),
               InfoBanner(
@@ -100,16 +91,21 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
                 onAction: c.load,
               ),
             ],
-            const SizedBox(height: AppSpacing.lg),
-            const SectionTitle('بيانات الزيارة'),
-            _details(),
-            const SizedBox(height: AppSpacing.lg),
             FadeSwitcher(
               switchKey: c.report?.id ?? (c.loading ? 'loading' : 'none'),
-              child: c.loading && c.report == null && c.visit.hasReport
-                  ? const SkeletonList(count: 1)
-                  : _reportBlock(),
+              child: Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: c.loading && c.report == null && c.visit.hasReport
+                    ? const SkeletonList(count: 1)
+                    : _reportBlock(),
+              ),
             ),
+            const SizedBox(height: AppSpacing.xs),
+            const SectionTitle('بيانات المحل'),
+            _business(),
+            const SizedBox(height: AppSpacing.md),
+            const SectionTitle('بيانات الزيارة'),
+            _details(),
           ],
         ),
       ),
@@ -117,11 +113,29 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
     ),
   );
 
-  /// The visit number, tax number and risk are already in the card on top.
+  Widget _business() {
+    final business = c.visit.business;
+    return InfoList([
+      InfoRow(
+        'الرقم الضريبي',
+        c.visit.taxNumber,
+        icon: Icons.receipt_long_outlined,
+        ltr: true,
+      ),
+      if (business != null && business.status.isNotEmpty)
+        InfoRow('حالة المحل', business.status, icon: Icons.storefront_outlined),
+      InfoRow(
+        'الموقع على الخريطة',
+        business?.location == null ? 'غير مسجل' : 'مسجل',
+        icon: Icons.place_outlined,
+      ),
+    ]);
+  }
+
   Widget _details() {
     final v = c.visit;
-    final business = v.business;
     return InfoList([
+      InfoRow('رقم الزيارة', '${v.id}', icon: Icons.tag_rounded, ltr: true),
       InfoRow(
         'تاريخ الزيارة',
         formatDate(v.date),
@@ -133,59 +147,29 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
         visitStage(v.status).label,
         icon: Icons.flag_outlined,
       ),
-      if (business != null && business.status.isNotEmpty)
-        InfoRow('حالة المحل', business.status, icon: Icons.storefront_outlined),
     ]);
   }
 
+  /// The report when there is one, or what to do before a new visit.
   Widget _reportBlock() {
     final report = c.report;
-    if (report == null) {
-      if (c.visit.status != VisitStatus.assigned) {
-        return const SizedBox.shrink();
-      }
-      return const InfoBanner(
-        title: 'قبل بدء الزيارة',
-        text:
-            'اذهب إلى المحل على الخريطة. يظهر زر البدء عندما تقترب منه، '
-            'ويُسجَّل موقعك ووقت البدء.',
-        icon: Icons.directions_rounded,
+    if (report != null) {
+      return LinkRow(
+        icon: Icons.description_outlined,
+        title: 'محضر رقم ${report.id}',
+        subtitle: formatDateTime(report.time),
+        onTap: _openReport,
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SectionTitle('المحضر'),
-        AppCard(
-          onTap: _openReport,
-          child: Row(
-            children: [
-              const IconTile(icon: Icons.description_outlined),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'محضر رقم ${report.id}',
-                      style: AppTypography.titleSmall,
-                    ),
-                    Text(
-                      formatDateTime(report.time),
-                      style: AppTypography.caption,
-                    ),
-                  ],
-                ),
-              ),
-              StatusBadge(c.visit.status),
-              const Icon(
-                Icons.chevron_right_rounded, // Mirrored in RTL: "forward".
-                color: AppColors.textMuted,
-              ),
-            ],
-          ),
-        ),
-      ],
+    if (c.visit.status != VisitStatus.assigned) {
+      return const SizedBox(width: double.infinity);
+    }
+    return const InfoBanner(
+      title: 'قبل بدء الزيارة',
+      text:
+          'اذهب إلى المحل على الخريطة. يظهر زر البدء عندما تقترب منه، '
+          'ويُسجَّل موقعك ووقت البدء.',
+      icon: Icons.directions_rounded,
     );
   }
 
@@ -224,10 +208,11 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
     required IconData icon,
     required VoidCallback? onPressed,
   }) => BottomActionBar(
-    child: FilledButton.icon(
+    child: AppButton(
+      label: label,
+      icon: icon,
+      loading: c.busy,
       onPressed: onPressed,
-      icon: c.busy ? const ButtonSpinner() : Icon(icon),
-      label: Text(label),
     ),
   );
 }

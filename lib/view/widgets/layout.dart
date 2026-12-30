@@ -4,17 +4,27 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 
-/// Padding of a scrolling page. On wide screens the content keeps a
+/// Space at each side of a page. On wide screens the content keeps a
 /// readable width in the middle while the list still scrolls edge to edge.
+double pageSide(
+  BuildContext context, {
+  double maxWidth = AppBreakpoints.content,
+}) {
+  final width = MediaQuery.sizeOf(context).width;
+  return math.max(AppSpacing.page(context), (width - maxWidth) / 2);
+}
+
+/// Padding of a scrolling page. The end of the page stays above the floating
+/// navigation bar and the phone's own bar.
 EdgeInsets pagePadding(
   BuildContext context, {
   double top = AppSpacing.md,
   double bottom = AppSpacing.xl,
   double maxWidth = AppBreakpoints.content,
 }) {
-  final width = MediaQuery.sizeOf(context).width;
-  final side = math.max(AppSpacing.page(context), (width - maxWidth) / 2);
-  return EdgeInsets.fromLTRB(side, top, side, bottom);
+  final side = pageSide(context, maxWidth: maxWidth);
+  final inset = MediaQuery.paddingOf(context).bottom;
+  return EdgeInsets.fromLTRB(side, top, side, bottom + inset);
 }
 
 /// Keeps a block of content at a readable width in the middle.
@@ -51,18 +61,17 @@ class BottomActionBar extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: const BoxDecoration(
       color: AppColors.surface,
-      border: Border(top: BorderSide(color: AppColors.border)),
+      borderRadius: AppRadius.sheet,
+      boxShadow: AppShadows.bar,
     ),
     child: SafeArea(
       top: false,
-      child: ContentWidth(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.page(context),
-            AppSpacing.sm,
-            AppSpacing.page(context),
-            AppSpacing.sm,
-          ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: AppSpacing.page(context),
+          vertical: AppSpacing.md,
+        ),
+        child: ContentWidth(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
