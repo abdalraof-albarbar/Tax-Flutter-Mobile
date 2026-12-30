@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../controllers/session.dart';
+import 'questions_screen.dart';
 import '../controllers/visit_controller.dart';
 import '../models/report.dart';
 import 'format.dart';
@@ -71,6 +72,7 @@ class _ReportScreenState extends State<ReportScreen> {
       return ListView(
         padding: pagePadding(context),
         children: [
+          QuestionsLink(widget.session, c.visit),
           if (c.loading)
             const SkeletonList(count: 3)
           else if (c.error != null)
@@ -84,6 +86,7 @@ class _ReportScreenState extends State<ReportScreen> {
     final wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.tablet;
     final first = [
       _document(report),
+      QuestionsLink(widget.session, c.visit),
       ..._banners(),
       if (place != null) ...[
         const SizedBox(height: AppSpacing.lg),

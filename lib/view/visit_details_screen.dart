@@ -5,6 +5,7 @@ import '../controllers/visit_controller.dart';
 import '../models/visit.dart';
 import 'format.dart';
 import 'report_screen.dart';
+import 'questions_screen.dart';
 import 'theme.dart';
 import 'visit_route_screen.dart';
 import 'widgets/app_button.dart';
@@ -81,6 +82,7 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
           padding: pagePadding(context, top: AppSpacing.xs),
           children: [
             VisitHero(visit: c.visit),
+            QuestionsLink(widget.session, c.visit),
             if (c.error != null) ...[
               const SizedBox(height: AppSpacing.sm),
               InfoBanner(

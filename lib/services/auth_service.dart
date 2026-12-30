@@ -60,6 +60,35 @@ class AuthService {
     await tokens.delete();
   }
 
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final token = await tokens.read();
+    if (token == null || token.isEmpty) {
+      throw const ApiException('انتهت الجلسة.', statusCode: 401);
+    }
+    try {
+      await api.request(
+        'PUT',
+        'me/password',
+        token: token,
+        body: {
+          'current_password': currentPassword,
+          'password': newPassword,
+          'password_confirmation': newPassword,
+        },
+      );
+    } on ApiException catch (error) {
+      final message = switch (error.statusCode) {
+        422 => 'تحقق من كلمة المرور الحالية وشروط كلمة المرور الجديدة.',
+        429 => 'محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.',
+        _ => error.inArabic().message,
+      };
+      throw ApiException(message, statusCode: error.statusCode);
+    }
+  }
+
   Future<void> clearToken() => tokens.delete();
 
   Future<dynamic> _loginRequest(String email, String password) async {
