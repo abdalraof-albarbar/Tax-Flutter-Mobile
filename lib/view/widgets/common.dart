@@ -1,20 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
+import 'app_button.dart';
 
-/// Section heading with an optional action on the other side ("عرض الكل").
+/// Section heading with an optional [count] and an optional action on the
+/// other side ("عرض الكل").
 class SectionTitle extends StatelessWidget {
   const SectionTitle(
     this.title, {
     super.key,
+    this.count,
     this.action,
     this.onAction,
-    this.actionIcon,
   });
   final String title;
+  final int? count;
   final String? action;
   final VoidCallback? onAction;
-  final IconData? actionIcon;
 
   @override
   // The same height with or without an action, so titles side by side align.
@@ -25,17 +27,23 @@ class SectionTitle extends StatelessWidget {
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(title, style: AppTypography.titleMedium),
+            child: Text.rich(
+              TextSpan(
+                text: title,
+                children: [
+                  if (count != null)
+                    TextSpan(
+                      text: '  $count',
+                      style: const TextStyle(color: AppColors.textMuted),
+                    ),
+                ],
+              ),
+              style: AppTypography.titleMedium,
+            ),
           ),
         ),
-        if (action != null && actionIcon == null)
+        if (action != null)
           TextButton(onPressed: onAction, child: Text(action!)),
-        if (action != null && actionIcon != null)
-          TextButton.icon(
-            onPressed: onAction,
-            icon: Icon(actionIcon, size: AppIconSize.md),
-            label: Text(action!),
-          ),
       ],
     ),
   );
@@ -70,44 +78,29 @@ class _AppCardState extends State<AppCard> {
     scale: _pressed ? 0.985 : 1,
     duration: AppMotion.of(context, AppMotion.fast),
     curve: AppMotion.curve,
-    child: Material(
-      color: widget.color ?? AppColors.surface,
-      shape: RoundedRectangleBorder(
+    child: DecoratedBox(
+      decoration: const BoxDecoration(
         borderRadius: AppRadius.card,
-        side: BorderSide(color: widget.borderColor ?? AppColors.border),
+        boxShadow: AppShadows.card,
       ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: widget.onTap,
-        onHighlightChanged: widget.onTap == null
-            ? null
-            : (on) => setState(() => _pressed = on),
-        child: Padding(
-          padding: widget.padding ?? const EdgeInsets.all(AppSpacing.md),
-          child: widget.child,
+      child: Material(
+        color: widget.color ?? AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.card,
+          side: BorderSide(color: widget.borderColor ?? AppColors.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onTap,
+          onHighlightChanged: widget.onTap == null
+              ? null
+              : (on) => setState(() => _pressed = on),
+          child: Padding(
+            padding: widget.padding ?? const EdgeInsets.all(AppSpacing.md),
+            child: widget.child,
+          ),
         ),
       ),
-    ),
-  );
-}
-
-/// The emblem of the authority on a white tile, for blue backgrounds.
-class AppEmblem extends StatelessWidget {
-  const AppEmblem({super.key, this.size = 60});
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(size * 0.28),
-    ),
-    child: Icon(
-      Icons.account_balance_rounded,
-      color: AppColors.primary,
-      size: size * 0.55,
     ),
   );
 }
@@ -130,9 +123,21 @@ class IconTile extends StatelessWidget {
     height: size,
     decoration: BoxDecoration(
       color: AppColors.tint(color),
-      borderRadius: BorderRadius.circular(size * 0.28),
+      borderRadius: BorderRadius.circular(size * 0.3),
     ),
     child: Icon(icon, color: color, size: size * 0.5),
+  );
+}
+
+/// The arrow at the end of a row that opens something.
+class ForwardIcon extends StatelessWidget {
+  const ForwardIcon({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Icon(
+    Icons.chevron_right_rounded, // Mirrored in RTL: "forward".
+    color: AppColors.textMuted,
+    size: AppIconSize.lg,
   );
 }
 
@@ -143,14 +148,18 @@ Future<bool> confirmAction(
   required String message,
   required String confirmLabel,
   IconData icon = Icons.help_outline_rounded,
-  Color color = AppColors.primary,
+  bool danger = false,
 }) async {
   final result = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       icon: Center(
         heightFactor: 1,
-        child: IconTile(icon: icon, color: color, size: 52),
+        child: IconTile(
+          icon: icon,
+          color: danger ? AppColors.danger : AppColors.primary,
+          size: 56,
+        ),
       ),
       title: Text(title, textAlign: TextAlign.center),
       content: Text(message, textAlign: TextAlign.center),
@@ -164,17 +173,18 @@ Future<bool> confirmAction(
         Row(
           children: [
             Expanded(
-              child: OutlinedButton(
+              child: AppButton(
+                label: 'إلغاء',
+                kind: AppButtonKind.secondary,
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('إلغاء'),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
-              child: FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: color),
+              child: AppButton(
+                label: confirmLabel,
+                kind: danger ? AppButtonKind.danger : AppButtonKind.primary,
                 onPressed: () => Navigator.pop(context, true),
-                child: Text(confirmLabel),
               ),
             ),
           ],
@@ -194,7 +204,10 @@ void showMessage(
   MessageKind kind = MessageKind.info,
 }) {
   final (icon, color) = switch (kind) {
-    MessageKind.success => (Icons.check_circle_rounded, AppColors.accent),
+    MessageKind.success => (
+      Icons.check_circle_rounded,
+      const Color(0xFF7DD3B0),
+    ),
     MessageKind.error => (Icons.error_rounded, const Color(0xFFFCA5A5)),
     MessageKind.info => (Icons.info_rounded, AppColors.onDarkMuted),
   };
@@ -204,23 +217,11 @@ void showMessage(
       SnackBar(
         content: Row(
           children: [
-            Icon(icon, color: color, size: AppIconSize.md),
+            Icon(icon, color: color, size: AppIconSize.lg),
             const SizedBox(width: AppSpacing.sm),
             Expanded(child: Text(text)),
           ],
         ),
       ),
     );
-}
-
-/// Spinner inside a button while the request runs.
-class ButtonSpinner extends StatelessWidget {
-  const ButtonSpinner({super.key, this.color = Colors.white});
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: 22,
-    child: CircularProgressIndicator(strokeWidth: 2.4, color: color),
-  );
 }

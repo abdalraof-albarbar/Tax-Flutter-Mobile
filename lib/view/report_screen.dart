@@ -7,6 +7,7 @@ import 'format.dart';
 import 'report_evidence.dart';
 import 'theme.dart';
 import 'widgets/app_map.dart';
+import 'widgets/brand.dart';
 import 'widgets/common.dart';
 import 'widgets/info_list.dart';
 import 'widgets/layout.dart';
@@ -71,7 +72,7 @@ class _ReportScreenState extends State<ReportScreen> {
         padding: pagePadding(context),
         children: [
           if (c.loading)
-            const SkeletonList(count: 3, height: 120)
+            const SkeletonList(count: 3)
           else if (c.error != null)
             ErrorState(message: c.error!, onRetry: c.load)
           else
@@ -155,37 +156,30 @@ class _ReportScreenState extends State<ReportScreen> {
     InfoRow('رمز المحضر', report.qrCode, ltr: true),
   ]);
 
-  /// The authority and the visit status on a blue band.
-  Widget _letterhead() => Container(
-    color: AppColors.primary,
-    padding: const EdgeInsets.all(AppSpacing.md),
+  /// The authority and the visit status on the navy surface.
+  Widget _letterhead() => BrandSurface(
+    padding: const EdgeInsets.all(AppSpacing.lg),
     child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const AppEmblem(size: 48),
-        const SizedBox(width: AppSpacing.sm),
+        const AppEmblem(size: 52),
+        const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'محضر تفتيش ميداني',
-                style: AppTypography.titleMedium.copyWith(color: Colors.white),
+                style: AppTypography.titleLarge.copyWith(color: Colors.white),
               ),
               Text(
                 'مصلحة الضرائب',
-                style: AppTypography.body.copyWith(
+                style: AppTypography.caption.copyWith(
                   color: AppColors.onDarkMuted,
                 ),
               ),
-              const SizedBox(height: AppSpacing.xs),
-              // White under the badge, so its colors read as on a card.
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-                child: StatusBadge(c.visit.status),
-              ),
+              const SizedBox(height: AppSpacing.sm),
+              StatusBadge(c.visit.status, onDark: true),
             ],
           ),
         ),

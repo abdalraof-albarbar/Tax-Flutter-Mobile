@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../controllers/session.dart';
 import '../models/visit.dart';
 import 'navigation.dart';
+import 'theme.dart';
 import 'widgets/filtered_visit_list.dart';
 import 'widgets/status_badge.dart';
 
@@ -25,7 +26,7 @@ class ReportsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('المحاضر'), shape: const Border()),
+    appBar: AppBar(title: const Text('المحاضر', style: AppTypography.headline)),
     body: FilteredVisitList(
       controller: session.visits,
       source: () => session.visits.withReports,

@@ -1,8 +1,10 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../controllers/auth_controller.dart';
 import 'theme.dart';
+import 'widgets/app_button.dart';
+import 'widgets/app_text_field.dart';
+import 'widgets/brand.dart';
 import 'widgets/common.dart';
 import 'widgets/state_views.dart';
 
@@ -26,87 +28,63 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: SystemUiOverlayStyle.light,
-    child: Scaffold(
-      body: LayoutBuilder(
-        builder: (context, box) {
-          // Tablets and landscape phones: brand on one side, form on the other.
-          if (box.maxWidth >= AppBreakpoints.tablet &&
-              box.maxWidth > box.maxHeight * 0.9) {
-            return Row(
-              children: [
-                const Expanded(
-                  child: ColoredBox(
-                    color: AppColors.primary,
-                    child: SafeArea(
-                      child: Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(AppSpacing.xl),
-                          child: _Brand(),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: SafeArea(
-                    child: Center(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(AppSpacing.xl),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 420),
-                          child: _form(),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          }
-          // Phones: the brand on blue, the form on a white sheet that fills
-          // the rest of the screen.
-          return ColoredBox(
-            color: AppColors.primary,
-            child: CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      AppSpacing.xl,
-                      MediaQuery.paddingOf(context).top + AppSpacing.xxl,
-                      AppSpacing.xl,
-                      AppSpacing.xxl,
-                    ),
-                    child: const _Brand(),
-                  ),
-                ),
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Container(
-                    padding: const EdgeInsets.all(AppSpacing.xl),
-                    decoration: const BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: AppRadius.sheet,
-                    ),
-                    child: SafeArea(
-                      top: false,
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 460),
-                          child: _form(),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
+  Widget build(BuildContext context) => Scaffold(
+    body: LayoutBuilder(
+      builder: (context, box) {
+        // Tablets and landscape phones: brand on one side, form on the other.
+        final sideBySide =
+            box.maxWidth >= AppBreakpoints.tablet &&
+            box.maxWidth > box.maxHeight * 0.9;
+        return sideBySide ? _wide() : _phone();
+      },
+    ),
+  );
+
+  Widget _phone() => BrandPage(
+    header: const Padding(
+      padding: EdgeInsets.only(top: AppSpacing.xxl, bottom: AppSpacing.md),
+      child: _Brand(),
+    ),
+    card: AppCard(padding: const EdgeInsets.all(AppSpacing.lg), child: _form()),
+    children: const [
+      Text(
+        'الدخول مخصص لمفتشي مصلحة الضرائب',
+        textAlign: TextAlign.center,
+        style: AppTypography.caption,
       ),
+    ],
+  );
+
+  Widget _wide() => AnnotatedRegion(
+    value: AppSystemBars.onBrand,
+    child: Row(
+      children: [
+        const Expanded(
+          child: BrandSurface(
+            child: SafeArea(
+              child: Center(
+                child: Padding(
+                  padding: EdgeInsets.all(AppSpacing.xl),
+                  child: _Brand(),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: _form(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     ),
   );
 
@@ -122,7 +100,7 @@ class _LoginScreenState extends State<LoginScreen> {
             'استخدم الحساب الذي أنشأته لك الإدارة.',
             style: AppTypography.bodyMuted,
           ),
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: AppSpacing.lg),
           _emailField(),
           const SizedBox(height: AppSpacing.md),
           _passwordField(),
@@ -132,7 +110,7 @@ class _LoginScreenState extends State<LoginScreen> {
             child: widget.controller.message == null
                 ? const SizedBox(width: double.infinity)
                 : Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    padding: const EdgeInsets.only(top: AppSpacing.md),
                     child: InfoBanner(
                       key: const Key('server-error'),
                       text: widget.controller.message!,
@@ -142,28 +120,24 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
           ),
           const SizedBox(height: AppSpacing.xl),
-          FilledButton(
-            onPressed: widget.controller.busy ? null : _submit,
-            child: widget.controller.busy
-                ? const ButtonSpinner()
-                : const Text('دخول'),
+          AppButton(
+            label: 'دخول',
+            loading: widget.controller.busy,
+            onPressed: _submit,
           ),
         ],
       ),
     ),
   );
 
-  Widget _emailField() => TextFormField(
+  Widget _emailField() => AppTextField(
     controller: _email,
-    textDirection: TextDirection.ltr,
+    label: 'البريد الإلكتروني',
+    icon: Icons.alternate_email_rounded,
+    ltr: true,
     keyboardType: TextInputType.emailAddress,
     textInputAction: TextInputAction.next,
-    autocorrect: false,
     autofillHints: const [AutofillHints.username, AutofillHints.email],
-    decoration: const InputDecoration(
-      labelText: 'البريد الإلكتروني',
-      prefixIcon: Icon(Icons.alternate_email_rounded),
-    ),
     validator: (value) {
       final v = value?.trim() ?? '';
       if (v.isEmpty) return 'أدخل البريد الإلكتروني';
@@ -174,22 +148,20 @@ class _LoginScreenState extends State<LoginScreen> {
     },
   );
 
-  Widget _passwordField() => TextFormField(
+  Widget _passwordField() => AppTextField(
     controller: _password,
-    textDirection: TextDirection.ltr,
-    obscureText: _obscure,
+    label: 'كلمة المرور',
+    icon: Icons.lock_outline_rounded,
+    ltr: true,
+    obscure: _obscure,
     textInputAction: TextInputAction.done,
     autofillHints: const [AutofillHints.password],
-    onFieldSubmitted: (_) => widget.controller.busy ? null : _submit(),
-    decoration: InputDecoration(
-      labelText: 'كلمة المرور',
-      prefixIcon: const Icon(Icons.lock_outline_rounded),
-      suffixIcon: IconButton(
-        tooltip: _obscure ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
-        onPressed: () => setState(() => _obscure = !_obscure),
-        icon: Icon(
-          _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-        ),
+    onSubmitted: (_) => widget.controller.busy ? null : _submit(),
+    suffix: IconButton(
+      tooltip: _obscure ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
+      onPressed: () => setState(() => _obscure = !_obscure),
+      icon: Icon(
+        _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
       ),
     ),
     validator: (value) =>
@@ -203,7 +175,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-/// Emblem, product name and authority on the blue background.
+/// Emblem, product name and authority on the navy surface.
 class _Brand extends StatelessWidget {
   const _Brand();
 
@@ -216,10 +188,7 @@ class _Brand extends StatelessWidget {
       const SizedBox(height: AppSpacing.lg),
       Text(
         'منظومة التفتيش الضريبي',
-        style: AppTypography.headline.copyWith(
-          color: Colors.white,
-          fontSize: 28,
-        ),
+        style: AppTypography.display.copyWith(color: Colors.white),
       ),
       const SizedBox(height: AppSpacing.xxs),
       Text(

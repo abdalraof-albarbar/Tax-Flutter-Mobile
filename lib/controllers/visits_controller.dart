@@ -24,6 +24,10 @@ class VisitsController extends SafeNotifier {
   int get underReviewCount =>
       visits.where((v) => v.status == VisitStatus.reviewRequested).length;
 
+  /// Reports the supervisor sent back.
+  int get needsCorrectionCount =>
+      withReports.where((v) => v.status == VisitStatus.notCorrect).length;
+
   int get completedCount => visits.where((v) => v.isCompleted).length;
 
   List<Visit> get withReports => visits.where((v) => v.hasReport).toList();

@@ -27,10 +27,6 @@ ThemeData buildAppTheme() {
         borderRadius: AppRadius.control,
         borderSide: BorderSide(color: color, width: width),
       );
-  WidgetStateProperty<T> selected<T>(T on, T off) =>
-      WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected) ? on : off,
-      );
 
   return ThemeData(
     useMaterial3: true,
@@ -41,14 +37,22 @@ ThemeData buildAppTheme() {
       displayColor: AppColors.text,
     ),
     scaffoldBackgroundColor: AppColors.background,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(
+          backgroundColor: AppColors.background,
+        ),
+      },
+    ),
     dividerTheme: const DividerThemeData(
       color: AppColors.border,
       thickness: 1,
       space: 1,
     ),
     splashFactory: InkSparkle.splashFactory,
+    // The title bar is part of the page: same color, no line under it.
     appBarTheme: const AppBarThemeData(
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.background,
       foregroundColor: AppColors.text,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
@@ -56,16 +60,7 @@ ThemeData buildAppTheme() {
       elevation: 0,
       titleSpacing: AppSpacing.md,
       titleTextStyle: AppTypography.titleLarge,
-      shape: Border(bottom: BorderSide(color: AppColors.border)),
-    ),
-    cardTheme: const CardThemeData(
-      color: AppColors.surface,
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.card,
-        side: BorderSide(color: AppColors.border),
-      ),
+      systemOverlayStyle: AppSystemBars.light,
     ),
     listTileTheme: const ListTileThemeData(
       contentPadding: EdgeInsetsDirectional.symmetric(
@@ -82,13 +77,15 @@ ThemeData buildAppTheme() {
       fillColor: AppColors.surface,
       hintStyle: AppTypography.bodyMuted,
       labelStyle: AppTypography.bodyMuted,
+      errorStyle: AppTypography.caption.copyWith(color: AppColors.danger),
+      errorMaxLines: 2,
       prefixIconColor: AppColors.textMuted,
       suffixIconColor: AppColors.textMuted,
       border: inputBorder(AppColors.inputBorder),
       enabledBorder: inputBorder(AppColors.inputBorder),
-      focusedBorder: inputBorder(AppColors.primary, 1.5),
+      focusedBorder: inputBorder(AppColors.primary, 2),
       errorBorder: inputBorder(AppColors.danger),
-      focusedErrorBorder: inputBorder(AppColors.danger, 1.5),
+      focusedErrorBorder: inputBorder(AppColors.danger, 2),
       contentPadding: const EdgeInsetsDirectional.symmetric(
         horizontal: AppSpacing.md,
         vertical: 14,
@@ -108,7 +105,7 @@ ThemeData buildAppTheme() {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.text,
+        foregroundColor: AppColors.primary,
         minimumSize: buttonSize,
         side: const BorderSide(color: AppColors.border),
         backgroundColor: AppColors.surface,
@@ -121,7 +118,7 @@ ThemeData buildAppTheme() {
         foregroundColor: AppColors.primary,
         minimumSize: const Size(48, 44),
         shape: controlShape,
-        textStyle: AppTypography.label,
+        textStyle: AppTypography.label.copyWith(fontSize: 14),
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
@@ -139,53 +136,41 @@ ThemeData buildAppTheme() {
       ),
       showCheckmark: false,
     ),
-    checkboxTheme: CheckboxThemeData(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
-      side: const BorderSide(color: AppColors.textMuted, width: 1.5),
-    ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
       color: AppColors.primary,
       linearTrackColor: AppColors.surfaceMuted,
       circularTrackColor: Colors.transparent,
     ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: AppColors.surface,
-      indicatorColor: AppColors.primary,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      height: 68,
-      labelTextStyle: selected(
-        AppTypography.labelSmall.copyWith(color: AppColors.primary),
-        AppTypography.labelSmall.copyWith(
-          color: AppColors.textMuted,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-      iconTheme: selected(
-        const IconThemeData(color: Colors.white, size: AppIconSize.lg),
-        const IconThemeData(color: AppColors.textMuted, size: AppIconSize.lg),
+    badgeTheme: BadgeThemeData(
+      backgroundColor: AppColors.danger,
+      textColor: Colors.white,
+      textStyle: AppTypography.navLabel.copyWith(
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
       ),
     ),
+    // Tablets: the same soft highlight as the floating bar of phones.
     navigationRailTheme: NavigationRailThemeData(
       backgroundColor: AppColors.surface,
-      indicatorColor: AppColors.primary,
-      selectedIconTheme: const IconThemeData(color: Colors.white),
+      indicatorColor: AppColors.tintOnWhite(AppColors.primary),
+      selectedIconTheme: const IconThemeData(color: AppColors.primary),
       unselectedIconTheme: const IconThemeData(color: AppColors.textMuted),
-      selectedLabelTextStyle: AppTypography.labelSmall.copyWith(
+      selectedLabelTextStyle: AppTypography.navLabel.copyWith(
         color: AppColors.primary,
+        fontWeight: FontWeight.w600,
       ),
-      unselectedLabelTextStyle: AppTypography.labelSmall.copyWith(
-        color: AppColors.textMuted,
-        fontWeight: FontWeight.w500,
-      ),
+      unselectedLabelTextStyle: AppTypography.navLabel,
       labelType: NavigationRailLabelType.all,
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: AppColors.secondary,
-      contentTextStyle: AppTypography.body.copyWith(color: Colors.white),
+      contentTextStyle: AppTypography.body.copyWith(
+        color: Colors.white,
+        fontSize: 14,
+      ),
       insetPadding: const EdgeInsets.all(AppSpacing.md),
-      shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.control),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: AppColors.surface,
@@ -195,13 +180,14 @@ ThemeData buildAppTheme() {
       shape: RoundedRectangleBorder(borderRadius: AppRadius.sheet),
       constraints: BoxConstraints(maxWidth: 640),
     ),
-    dialogTheme: const DialogThemeData(
+    dialogTheme: DialogThemeData(
       backgroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
+      barrierColor: AppColors.secondary.withValues(alpha: 0.5),
       titleTextStyle: AppTypography.titleLarge,
       contentTextStyle: AppTypography.bodyMuted,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(24)),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(AppRadius.xl)),
       ),
     ),
     tooltipTheme: TooltipThemeData(

@@ -13,7 +13,6 @@ class InfoList extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppCard(
     padding: EdgeInsets.zero,
-    borderColor: header == null ? null : AppColors.primary,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -51,10 +50,9 @@ class InfoRow extends StatelessWidget {
       vertical: AppSpacing.sm,
     ),
     child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (icon != null) ...[
-          Icon(icon, size: AppIconSize.lg, color: AppColors.primary),
+          Icon(icon, size: 22, color: AppColors.primary),
           const SizedBox(width: AppSpacing.sm),
         ],
         Text(label, style: AppTypography.bodyMuted),

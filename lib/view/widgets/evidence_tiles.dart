@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../controllers/visit_controller.dart';
 import '../theme.dart';
+import 'common.dart';
 
 /// An image that is downloaded with the inspector's token (the files are
 /// private on the server, so a plain network image cannot open them).
@@ -34,7 +35,7 @@ class _AuthImageState extends State<AuthImage> {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-    borderRadius: AppRadius.card,
+    borderRadius: AppRadius.control,
     child: Material(
       color: widget.background,
       child: InkWell(
@@ -97,9 +98,9 @@ class AddTile extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     child: Material(
-      color: AppColors.tint(AppColors.primary),
+      color: AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: AppRadius.card,
+        borderRadius: AppRadius.control,
         side: BorderSide(color: AppColors.primary.withValues(alpha: 0.3)),
       ),
       clipBehavior: Clip.antiAlias,
@@ -149,15 +150,7 @@ class FileRow extends StatelessWidget {
   Widget build(BuildContext context) => ListTile(
     onTap: onTap,
     shape: const RoundedRectangleBorder(),
-    leading: Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: AppColors.tint(color),
-        borderRadius: BorderRadius.circular(AppRadius.sm + 2),
-      ),
-      child: Icon(icon, color: color, size: AppIconSize.md + 2),
-    ),
+    leading: IconTile(icon: icon, color: color, size: 40),
     title: Text(
       name,
       maxLines: 1,

@@ -6,7 +6,7 @@ import '../theme.dart';
 import 'common.dart';
 import 'status_badge.dart';
 
-/// One visit (task) in a list: its day, the business and the status. With
+/// One visit (task) in a list: its status and day, then the business. With
 /// [showReport] it shows the report number instead of the visit number (used
 /// on the reports tab).
 class VisitCard extends StatelessWidget {
@@ -21,112 +21,107 @@ class VisitCard extends StatelessWidget {
   final VoidCallback onTap;
   final bool showReport;
 
-  /// A button under the visit (the next task on the home screen).
+  /// A button under the visit. With it the card is the main one of the page
+  /// (the next task on the home screen), so its title is larger.
   final Widget? action;
 
   @override
-  Widget build(BuildContext context) {
-    final number = showReport ? 'محضر ${visit.reportId}' : 'زيارة ${visit.id}';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Semantics(
-        button: true,
-        child: AppCard(
-          onTap: onTap,
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  DateTile(visit.date),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          visit.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.titleSmall,
-                        ),
-                        Text(
-                          '$number  ·  رقم ضريبي ${visit.taxNumber}',
-                          style: AppTypography.caption,
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Wrap(
-                          spacing: AppSpacing.sm,
-                          runSpacing: AppSpacing.xxs,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            StatusBadge(visit.status),
-                            if (visit.riskLevel != null)
-                              RiskTag(visit.riskLevel!),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (action == null)
-                    const Icon(
-                      Icons
-                          .chevron_right_rounded, // Mirrored in RTL: "forward".
-                      color: AppColors.textMuted,
-                    ),
-                ],
-              ),
-              if (action != null) ...[
-                const SizedBox(height: AppSpacing.md),
-                action!,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+    child: Semantics(
+      button: true,
+      child: AppCard(
+        onTap: onTap,
+        borderColor: action == null
+            ? null
+            : AppColors.primary.withValues(alpha: 0.3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // The day moves under the status when the text is very large.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              children: [StatusBadge(visit.status), DayLabel(visit.date)],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Expanded(child: _business()),
+                if (action == null) const ForwardIcon(),
               ],
+            ),
+            if (action != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              action!,
             ],
-          ),
+          ],
         ),
       ),
+    ),
+  );
+
+  Widget _business() {
+    final number = showReport ? 'محضر ${visit.reportId}' : 'زيارة ${visit.id}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          visit.title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: action == null
+              ? AppTypography.titleMedium
+              : AppTypography.titleLarge,
+        ),
+        Text(
+          '$number  ·  رقم ضريبي ${visit.taxNumber}',
+          style: AppTypography.caption,
+        ),
+        if (visit.riskLevel != null) ...[
+          const SizedBox(height: AppSpacing.xs),
+          RiskTag(visit.riskLevel!),
+        ],
+      ],
     );
   }
 }
 
-/// The day of a visit as a small calendar page. Today is filled, so the
-/// inspector finds today's work first.
-class DateTile extends StatelessWidget {
-  const DateTile(this.date, {super.key});
+/// The day of a visit. Today is in the main color, so the inspector finds
+/// today's work first.
+class DayLabel extends StatelessWidget {
+  const DayLabel(this.date, {super.key, this.onDark = false});
   final DateTime date;
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
     final day = formatDay(date);
     final today = day == 'اليوم';
-    final near = day != formatDate(date);
-    final color = today ? Colors.white : AppColors.primary;
-    return Semantics(
-      label: day,
-      excludeSemantics: true,
-      child: Container(
-        constraints: const BoxConstraints(minWidth: 64),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xxs,
-          vertical: AppSpacing.xs,
+    final color = onDark
+        ? AppColors.onDarkMuted
+        : today
+        ? AppColors.primary
+        : AppColors.textMuted;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          today ? Icons.today_rounded : Icons.event_outlined,
+          size: AppIconSize.sm,
+          color: color,
         ),
-        decoration: BoxDecoration(
-          color: today ? AppColors.primary : AppColors.background,
-          borderRadius: AppRadius.control,
+        const SizedBox(width: 6),
+        Text(
+          day,
+          style: AppTypography.labelSmall.copyWith(
+            color: color,
+            fontWeight: today ? FontWeight.w600 : FontWeight.w500,
+          ),
         ),
-        child: Column(
-          children: [
-            Text(
-              '${date.day}',
-              style: AppTypography.headline.copyWith(color: color, height: 1.2),
-            ),
-            Text(
-              near ? day : formatMonth(date),
-              style: AppTypography.labelSmall.copyWith(color: color),
-            ),
-          ],
-        ),
-      ),
+      ],
     );
   }
 }
@@ -142,7 +137,7 @@ class RiskTag extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: [
       Icon(Icons.warning_amber_rounded, size: AppIconSize.sm, color: color),
-      const SizedBox(width: AppSpacing.xxs),
+      const SizedBox(width: 6),
       Flexible(
         child: Text(
           'مستوى الخطورة: $level',

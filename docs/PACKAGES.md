@@ -11,7 +11,7 @@
 | `file_picker` | ^13.6.3 | مستندات PDF أو صور للمحضر |
 | `flutter_lints` (dev) | ^5.0.0 | فحص الكود |
 
-الخط: Noto Sans Arabic (`assets/fonts`، رخصة OFL). ملف واحد فيه كل الأوزان، وفيه حروف إنجليزية كمان.
+الخط: IBM Plex Sans Arabic (`assets/fonts`، رخصة OFL). ملف لكل وزن (400 و500 و600 و700)، وفيه حروف إنجليزية كمان، ويخدم بدون إنترنت.
 
 ليش `flutter_map` ومش Mapbox SDK الرسمي؟ الرسمي native وإعداده وبناؤه أثقل.
 `flutter_map` مكتوب بـ Dart بس، ويعرض نفس خرائط Mapbox بالتوكن العام.

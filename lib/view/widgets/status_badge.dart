@@ -4,8 +4,7 @@ import '../../models/visit.dart';
 import '../theme.dart';
 
 /// The name and color of a visit status, for lists, cards and filters.
-/// New visits stand out (solid badge) and completed ones step back (gray
-/// with a check).
+/// New visits stand out with a solid badge; finished ones have an icon.
 ({String label, Color color, IconData? icon, bool solid}) visitStage(
   String status,
 ) => switch (status) {
@@ -30,12 +29,12 @@ import '../theme.dart';
   VisitStatus.notCorrect => (
     label: 'تحتاج تصحيح',
     color: AppColors.danger,
-    icon: null,
+    icon: Icons.priority_high_rounded,
     solid: false,
   ),
   VisitStatus.submitted => (
     label: 'مكتملة',
-    color: AppColors.textMuted,
+    color: AppColors.success,
     icon: Icons.check_rounded,
     solid: false,
   ),
@@ -51,23 +50,27 @@ import '../theme.dart';
 
 /// A small colored pill, such as "جديدة" or "بانتظار المراجعة".
 class StatusBadge extends StatelessWidget {
-  const StatusBadge(this.status, {super.key});
+  const StatusBadge(this.status, {super.key, this.onDark = false});
 
   /// A value of [VisitStatus].
   final String status;
+
+  /// On a navy surface the pill is white, so its color still reads.
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
     final (:label, color: base, :icon, :solid) = visitStage(status);
     // White text on the full color, or colored text on a light tint.
-    final c = solid ? Colors.white : base;
+    final filled = solid && !onDark;
+    final c = filled ? Colors.white : base;
     return Semantics(
       label: 'الحالة: $label',
       excludeSemantics: true,
       child: Container(
-        padding: const EdgeInsetsDirectional.fromSTEB(8, 3, 10, 3),
+        padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 10, 4),
         decoration: BoxDecoration(
-          color: solid ? base : AppColors.tint(base),
+          color: filled ? base : AppColors.tintOnWhite(base),
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
         child: Row(

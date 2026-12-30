@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../services/mapbox_config.dart';
 import '../theme.dart';
+import 'common.dart';
+import 'info_list.dart';
 import 'state_views.dart';
 
 /// A round pin on the map.
@@ -45,49 +47,33 @@ CircleMarker meterCircle(LatLng point, double meters, Color color) =>
       borderStrokeWidth: 1.5,
     );
 
-/// A small rounded map of one place, with its coordinates in a corner.
+/// A small map of one place, with its coordinates under it.
 class PointMap extends StatelessWidget {
   const PointMap({super.key, required this.point, this.height = 200});
   final LatLng point;
   final double height;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: AppRadius.card,
-    child: SizedBox(
-      height: height,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: AppMap(
-              center: point,
-              markers: [mapPin(point, color: AppColors.primary)],
-            ),
+  Widget build(BuildContext context) => AppCard(
+    padding: EdgeInsets.zero,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: height,
+          child: AppMap(
+            center: point,
+            markers: [mapPin(point, color: AppColors.primary)],
           ),
-          // On top: the map credit must stay visible at the bottom.
-          PositionedDirectional(
-            start: AppSpacing.sm,
-            top: AppSpacing.sm,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm,
-                vertical: 6,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-                boxShadow: AppShadows.floating,
-              ),
-              child: Text(
-                '${point.latitude.toStringAsFixed(6)}, '
-                '${point.longitude.toStringAsFixed(6)}',
-                textDirection: TextDirection.ltr,
-                style: AppTypography.labelSmall,
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+        InfoRow(
+          'الإحداثيات',
+          '${point.latitude.toStringAsFixed(6)}, '
+              '${point.longitude.toStringAsFixed(6)}',
+          icon: Icons.place_outlined,
+          ltr: true,
+        ),
+      ],
     ),
   );
 }
@@ -102,6 +88,7 @@ class AppMap extends StatefulWidget {
     this.circles = const [],
     this.lines = const [],
     this.fit = const [],
+    this.creditInset = 0,
   });
   final LatLng center;
   final double zoom;
@@ -111,6 +98,9 @@ class AppMap extends StatefulWidget {
 
   /// Points the map must show. The map moves when they change.
   final List<LatLng> fit;
+
+  /// Lifts the map credit above something that covers the lower edge.
+  final double creditInset;
 
   @override
   State<AppMap> createState() => _AppMapState();
@@ -192,7 +182,16 @@ class _AppMapState extends State<AppMap> {
             if (widget.lines.isNotEmpty) PolylineLayer(polylines: widget.lines),
             MarkerLayer(markers: widget.markers),
             // Mapbox requires this credit on every map.
-            SimpleAttributionLayer.singleLink(text: '© Mapbox © OpenStreetMap'),
+            Padding(
+              padding: EdgeInsets.only(bottom: widget.creditInset),
+              // Latin text: in RTL the first sign would move to the end.
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: SimpleAttributionLayer.singleLink(
+                  text: '© Mapbox © OpenStreetMap',
+                ),
+              ),
+            ),
           ],
         ),
         if (_tilesFailed)

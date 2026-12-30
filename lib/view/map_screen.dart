@@ -6,6 +6,7 @@ import '../models/visit.dart';
 import 'navigation.dart';
 import 'theme.dart';
 import 'widgets/app_map.dart';
+import 'widgets/common.dart';
 import 'widgets/layout.dart';
 import 'widgets/state_views.dart';
 import 'widgets/status_badge.dart';
@@ -115,23 +116,21 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(
-      horizontal: AppSpacing.md,
-      vertical: AppSpacing.sm,
+    padding: const EdgeInsetsDirectional.fromSTEB(
+      AppSpacing.sm,
+      AppSpacing.sm,
+      AppSpacing.md,
+      AppSpacing.sm,
     ),
-    decoration: BoxDecoration(
+    decoration: const BoxDecoration(
       color: AppColors.surface,
       borderRadius: AppRadius.card,
       boxShadow: AppShadows.floating,
     ),
     child: Row(
       children: [
-        const Icon(
-          Icons.storefront_rounded,
-          size: AppIconSize.md,
-          color: AppColors.primary,
-        ),
-        const SizedBox(width: AppSpacing.xs),
+        const IconTile(icon: Icons.storefront_rounded, size: 40),
+        const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Text(
             'محلات الزيارات: $count',

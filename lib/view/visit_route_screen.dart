@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -75,7 +77,19 @@ class _VisitRouteScreenState extends State<VisitRouteScreen> {
     listenable: Listenable.merge([r, c]),
     builder: (context, _) => Scaffold(
       appBar: AppBar(title: Text(c.visit.title)),
-      body: _map(),
+      // The map continues behind the round corners of the panel only.
+      extendBody: true,
+      body: Builder(
+        builder: (context) => Padding(
+          padding: EdgeInsets.only(
+            bottom: math.max(
+              0,
+              MediaQuery.paddingOf(context).bottom - AppRadius.xl,
+            ),
+          ),
+          child: _map(),
+        ),
+      ),
       bottomNavigationBar: RoutePanel(
         route: r,
         starting: c.busy,
@@ -99,6 +113,7 @@ class _VisitRouteScreenState extends State<VisitRouteScreen> {
     }
     return AppMap(
       center: center,
+      creditInset: AppRadius.xl,
       fit: [
         if (business != null && r.routeStart != null) ...[
           r.routeStart!,

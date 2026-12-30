@@ -2,7 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'tokens.dart';
 
-const appFont = 'NotoSansArabic';
+/// IBM Plex Sans Arabic, bundled in assets/fonts so it works offline.
+/// Weights: 400 reading, 500 quiet labels, 600 titles and buttons, 700 names
+/// and numbers.
+const appFont = 'IBMPlexSansArabic';
 
 /// The type scale. Arabic needs a taller line height than Latin text.
 /// Sizes follow the phone's font-size setting (Text scales them).
@@ -19,7 +22,7 @@ class AppTypography {
     fontFamily: appFont,
     leadingDistribution: TextLeadingDistribution.even,
     color: AppColors.text,
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: FontWeight.w700,
     height: 1.4,
   );
@@ -27,17 +30,17 @@ class AppTypography {
     fontFamily: appFont,
     leadingDistribution: TextLeadingDistribution.even,
     color: AppColors.text,
-    fontSize: 19,
-    fontWeight: FontWeight.w700,
-    height: 1.4,
+    fontSize: 18,
+    fontWeight: FontWeight.w600,
+    height: 1.45,
   );
   static const titleMedium = TextStyle(
     fontFamily: appFont,
     leadingDistribution: TextLeadingDistribution.even,
     color: AppColors.text,
-    fontSize: 17,
-    fontWeight: FontWeight.w700,
-    height: 1.45,
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    height: 1.5,
   );
   static const titleSmall = TextStyle(
     fontFamily: appFont,
@@ -45,7 +48,7 @@ class AppTypography {
     color: AppColors.text,
     fontSize: 15,
     fontWeight: FontWeight.w600,
-    height: 1.45,
+    height: 1.5,
   );
   static const body = TextStyle(
     fontFamily: appFont,
@@ -53,14 +56,14 @@ class AppTypography {
     color: AppColors.text,
     fontSize: 15,
     fontWeight: FontWeight.w400,
-    height: 1.6,
+    height: 1.65,
   );
   static const bodyMuted = TextStyle(
     fontFamily: appFont,
     leadingDistribution: TextLeadingDistribution.even,
     fontSize: 15,
     fontWeight: FontWeight.w400,
-    height: 1.6,
+    height: 1.65,
     color: AppColors.textMuted,
   );
   static const caption = TextStyle(
@@ -68,24 +71,38 @@ class AppTypography {
     leadingDistribution: TextLeadingDistribution.even,
     fontSize: 13,
     fontWeight: FontWeight.w400,
-    height: 1.55,
+    height: 1.6,
     color: AppColors.textMuted,
   );
+
+  /// Buttons and field labels.
   static const label = TextStyle(
     fontFamily: appFont,
     leadingDistribution: TextLeadingDistribution.even,
     color: AppColors.text,
     fontSize: 15,
     fontWeight: FontWeight.w600,
-    height: 1.3,
+    height: 1.35,
   );
+
+  /// Badges, chips and pills.
   static const labelSmall = TextStyle(
     fontFamily: appFont,
     leadingDistribution: TextLeadingDistribution.even,
     color: AppColors.text,
     fontSize: 13,
-    fontWeight: FontWeight.w600,
-    height: 1.3,
+    fontWeight: FontWeight.w500,
+    height: 1.35,
+  );
+
+  /// Names under the navigation icons.
+  static const navLabel = TextStyle(
+    fontFamily: appFont,
+    leadingDistribution: TextLeadingDistribution.even,
+    color: AppColors.textMuted,
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    height: 1.35,
   );
 
   static const textTheme = TextTheme(
@@ -94,16 +111,12 @@ class AppTypography {
     titleLarge: titleLarge,
     titleMedium: titleMedium,
     titleSmall: titleSmall,
-    bodyLarge: TextStyle(fontFamily: appFont, fontSize: 16, height: 1.6),
+    // The text inside fields.
+    bodyLarge: TextStyle(fontFamily: appFont, fontSize: 16, height: 1.5),
     bodyMedium: body,
     bodySmall: caption,
     labelLarge: label,
     labelMedium: labelSmall,
-    labelSmall: TextStyle(
-      fontFamily: appFont,
-      leadingDistribution: TextLeadingDistribution.even,
-      fontSize: 12,
-      fontWeight: FontWeight.w500,
-    ),
+    labelSmall: navLabel,
   );
 }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../controllers/location_controller.dart';
 import '../../services/location_service.dart';
 import '../theme.dart';
+import 'common.dart';
 
 /// Whether GPS and the location permission are ready, as a card row.
 /// A report can only be created with the inspector's location.
@@ -30,18 +31,10 @@ class LocationCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: AppColors.tint(color),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                ready ? Icons.gps_fixed_rounded : Icons.gps_off_rounded,
-                color: color,
-                size: AppIconSize.md,
-              ),
+            IconTile(
+              icon: ready ? Icons.gps_fixed_rounded : Icons.gps_off_rounded,
+              color: color,
+              size: 40,
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
