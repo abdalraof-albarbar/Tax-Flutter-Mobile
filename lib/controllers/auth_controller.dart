@@ -81,6 +81,46 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  Future<void> changePassword(
+    String currentPassword,
+    String newPassword,
+  ) async {
+    final currentUser = user;
+    if (_state != AuthState.signedIn ||
+        busy ||
+        currentUser == null ||
+        !currentUser.mustChangePassword) {
+      return;
+    }
+    busy = true;
+    message = null;
+    notifyListeners();
+    try {
+      await auth!.changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+      user = User(
+        id: currentUser.id,
+        name: currentUser.name,
+        email: currentUser.email,
+        isActive: currentUser.isActive,
+        mustChangePassword: false,
+      );
+    } on ApiException catch (error) {
+      if (error.isUnauthorized) {
+        await expireSession();
+      } else {
+        message = error.message;
+      }
+    } catch (_) {
+      message = 'تعذر تغيير كلمة المرور. أعد المحاولة.';
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
   /// Any request answered 401: the token is no longer valid on the server.
   Future<void> expireSession() async {
     if (_state != AuthState.signedIn) return;

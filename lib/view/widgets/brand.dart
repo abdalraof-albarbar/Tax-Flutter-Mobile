@@ -84,10 +84,10 @@ class AppEmblem extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(size * 0.28),
       ),
-      child: Icon(
-        Icons.account_balance_rounded,
-        color: AppColors.secondary,
-        size: size * 0.52,
+      padding: EdgeInsets.all(size * 0.12),
+      child: Image.asset(
+        'assets/branding/tax_authority_logo.png',
+        fit: BoxFit.contain,
       ),
     ),
   );

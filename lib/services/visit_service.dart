@@ -1,4 +1,5 @@
 import '../models/visit.dart';
+import '../models/visit_question.dart';
 import 'api_client.dart';
 import 'api_exception.dart';
 import 'token_storage.dart';
@@ -47,6 +48,34 @@ class VisitService {
     );
     // The answer has no business or report, so read the visit again.
     return visit(id);
+  }
+
+  Future<List<VisitQuestion>> questions(int id) async {
+    final result = <VisitQuestion>[];
+    for (int page = 1; ; page++) {
+      final data = await _call('GET', 'visits/$id/questions?page=$page');
+      try {
+        for (final row in data['data'] as List) {
+          result.add(VisitQuestion.fromJson(row as Map));
+        }
+        if (page >= (data['last_page'] as int)) return result;
+      } catch (_) {
+        throw const ApiException('تعذّر قراءة أسئلة الزيارة.');
+      }
+    }
+  }
+
+  Future<void> saveAnswers(int id, Map<int, String> edits) async {
+    await _call(
+      'PATCH',
+      'visits/$id/questions',
+      body: {
+        'answers': [
+          for (final e in edits.entries)
+            {'visit_question_id': e.key, 'answer': e.value},
+        ],
+      },
+    );
   }
 
   Future<dynamic> _call(

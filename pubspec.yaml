@@ -26,6 +26,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/branding/tax_authority_logo.png
   fonts:
     - family: IBMPlexSansArabic
       fonts:

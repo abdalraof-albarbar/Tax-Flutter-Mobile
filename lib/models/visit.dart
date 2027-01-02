@@ -18,10 +18,12 @@ class Business {
     required this.name,
     required this.status,
     this.location,
+    this.activity,
   });
 
   final String taxNumber;
   final String name;
+  final String? activity;
   final String status;
 
   /// Where the business is. Null when the server sends no place for it.
@@ -34,9 +36,16 @@ class Business {
     return Business(
       taxNumber: json['tax_number'] as String,
       name: json['name'] as String,
+      activity: _activity(json),
       status: json['status'] is String ? json['status'] as String : '',
       location: _location(json['latitude'], json['longitude']),
     );
+  }
+
+  static String? _activity(Map json) {
+    final type = json['activity_type'];
+    final name = type is Map ? type['name'] : null;
+    return name is String && name.trim().isNotEmpty ? name.trim() : null;
   }
 
   static LatLng? _location(dynamic latitude, dynamic longitude) {
@@ -73,7 +82,10 @@ class Visit {
   bool get hasReport => reportId != null;
   bool get isStarted => status == VisitStatus.started;
   bool get isCompleted => status == VisitStatus.submitted;
-  String get title => business?.name ?? 'محل رقم $taxNumber';
+  String get title {
+    final name = business?.name.trim();
+    return name == null || name.isEmpty ? 'اسم المحل غير متاح' : name;
+  }
 
   factory Visit.fromJson(Map<String, dynamic> json) {
     final date = DateTime.tryParse('${json['visit_date']}');

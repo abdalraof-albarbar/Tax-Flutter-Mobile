@@ -1,5 +1,7 @@
 # Development rules
 
+- Use only server-provided database records for application data. Never invent values, infer names from IDs, or substitute local fallback data. Report missing fields or records to the user and show a clear unavailable state. Never submit sample data to the server.
+
 - Layers: `lib/view`, `lib/controllers`, `lib/services`, `lib/models`. Views never call HTTP or storage.
 - Keep code simple and readable; no extra abstractions. Files under 300 lines.
 - Arabic-first RTL UI.

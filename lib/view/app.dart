@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../controllers/auth_controller.dart';
+import 'change_password_screen.dart';
 import 'main_shell.dart';
 import 'login_screen.dart';
 import 'splash/restore_screen.dart';
@@ -30,6 +31,9 @@ class InspectorApp extends StatelessWidget {
           return RestoreScreen(controller: controller);
         }
         if (controller.state == AuthState.signedIn) {
+          if (controller.user?.mustChangePassword == true) {
+            return ChangePasswordScreen(controller: controller);
+          }
           return MainShell(auth: controller);
         }
         return LoginScreen(controller: controller);

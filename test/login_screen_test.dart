@@ -66,6 +66,60 @@ void main() {
     expect(find.text('مفتش تجريبي'), findsOneWidget);
   });
 
+  testWidgets(
+    'temporary passwords block home until the server accepts a change',
+    (tester) async {
+      var changeAttempts = 0;
+      final c = makeController((request) async {
+        switch (request.url.path) {
+          case '/api/flutter/login':
+            return utf8Response(
+              jsonEncode({
+                'access_token': 't',
+                'user': {...user, 'must_change_password': true},
+              }),
+              200,
+            );
+          case '/api/flutter/me/password':
+            expect(request.method, 'PUT');
+            expect(request.headers['authorization'], 'Bearer t');
+            expect(jsonDecode(request.body), {
+              'current_password': 'temporary',
+              'password': 'new-password',
+              'password_confirmation': 'new-password',
+            });
+            changeAttempts++;
+            return changeAttempts == 1
+                ? utf8Response('{}', 422)
+                : utf8Response('{}', 200);
+          case '/api/flutter/visits':
+            expect(changeAttempts, 2);
+            return utf8Response('{"data":[]}', 200);
+          default:
+            throw StateError('Unexpected request: ${request.url.path}');
+        }
+      });
+      await c.login('i@example.com', 'temporary');
+      await tester.pumpWidget(InspectorApp(controller: c));
+      expect(find.text('تغيير كلمة المرور'), findsOneWidget);
+      expect(find.text('الرئيسية'), findsNothing);
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'temporary');
+      await tester.enterText(fields.at(1), 'new-password');
+      await tester.enterText(fields.at(2), 'new-password');
+      final save = find.text('حفظ كلمة المرور');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(find.text('تغيير كلمة المرور'), findsOneWidget);
+      expect(find.text('الرئيسية'), findsNothing);
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(find.text('الرئيسية'), findsOneWidget);
+    },
+  );
+
   testWidgets('shows server error above submit button', (tester) async {
     final c = makeController(
       (_) async => utf8Response('{"message":"Invalid login credentials"}', 401),
